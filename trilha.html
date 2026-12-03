@@ -82,6 +82,7 @@
   .audio-drive { width: 100%; height: 150px; margin: 8px 0; border-radius: 12px; overflow: hidden; background: #2A2B2E; }
   .audio-drive iframe { width: 100%; height: 100%; border: 0; }
   button.audio-denovo { min-height: 44px; padding: 8px 14px; font-size: 16px; border-width: 1px; }
+  audio.audio-proprio { display: block; width: 100%; margin: 8px 0; }
   .ap-h2 { font-size: 22px; color: var(--azul); margin: 22px 0 6px; line-height: 1.25; }
   .ap-h3 { font-size: 19px; color: var(--azul); margin: 18px 0 4px; }
   .ap-parte { font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--laranja); margin: 18px 0 4px; }
@@ -199,7 +200,40 @@
   }
   var TELA = '', DESENHADA_EM = 0;
   var VEZ = 0;   // sobe a cada tela nova: a resposta de uma chamada feita numa tela que ja saiu nao redesenha nada
-  function raiz() { TELA = ''; VEZ++; telaAcesa(false); var r = document.getElementById('raiz'); r.textContent = ''; if (window.scrollTo) window.scrollTo(0, 0); return r; }
+  function raiz() { TELA = ''; VEZ++; telaAcesa(false); soltarAudio(); var r = document.getElementById('raiz'); r.textContent = ''; if (window.scrollTo) window.scrollTo(0, 0); return r; }
+
+  // Audio da aula no tocador do proprio app (03/12/2026). O servidor busca a faixa (audioAula) e a tela monta um
+  // tocador comum do navegador, que segue tocando com a tela do celular apagada; o do Drive, num quadro, para.
+  // A faixa fica na memoria so enquanto a aula esta na tela: toda tela nova a solta (raiz).
+  var audioEl = null, audioEndereco = '';
+  function soltarAudio() {
+    if (audioEl) { try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {} audioEl = null; }
+    if (audioEndereco) { try { window.URL.revokeObjectURL(audioEndereco); } catch (e) {} audioEndereco = ''; }
+  }
+  /** Este aparelho monta e toca a faixa (arquivo m4a) num tocador proprio? Se nao, a aula usa o tocador do Drive. */
+  function tocaAudioProprio() {
+    try {
+      var t = document.createElement('audio');
+      return !!(window.atob && window.Blob && window.Uint8Array && window.URL && window.URL.createObjectURL && t.canPlayType && t.canPlayType('audio/mp4'));
+    } catch (e) { return false; }
+  }
+  /** A faixa que veio do servidor (base64) vira um tocador. Devolve o tocador, ou null se o aparelho nao conseguiu montar. */
+  function montarAudio(res, titulo) {
+    try {
+      var bin = window.atob(res.b64), n = bin.length, bytes = new window.Uint8Array(n);
+      for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      soltarAudio();
+      audioEndereco = window.URL.createObjectURL(new window.Blob([bytes], { type: res.tipo || 'audio/mp4' }));
+      var t = document.createElement('audio');
+      t.className = 'audio-proprio'; t.controls = true; t.preload = 'auto';
+      t.setAttribute('controlsList', 'nodownload');
+      t.src = audioEndereco;
+      audioEl = t;
+      // O nome da aula na tela de bloqueio do celular, onde o navegador mostra o que esta tocando.
+      try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new window.MediaMetadata({ title: titulo }); } catch (e) {}
+      return t;
+    } catch (e) { soltarAudio(); return null; }
+  }
 
   // Tela acesa enquanto ela ouve a aula ou assiste a um video (03/12/2026; o Marlen: "estava travando os audios").
   // O tocador do Drive para quando o celular apaga a tela, e a aula tem de 3 a 8 minutos: mais do que a maioria
@@ -900,12 +934,43 @@
         caixaAudio.textContent = '';
         caixaAudio.appendChild(fa);
       };
-      tocador();
-      e1.appendChild(caixaAudio);
       // O audio parou (03/12/2026): o tocador e do Drive e nao avisa a tela quando falha. O botao carrega o tocador
       // de novo, sem sair da aula. Sem link para o Drive, de proposito (Marlen, 14/11/2026: "tudo no app").
-      e1.appendChild(el('p', 'sub', 'Deixe esta tela aberta enquanto ouve: com a tela do celular apagada, o áudio para.'));
-      e1.appendChild(botao('O áudio parou? Tocar de novo', 'leve audio-denovo', function () { tocador(); renovarAcesa(); }));
+      var comDrive = function () {
+        tocador();
+        e1.appendChild(caixaAudio);
+        e1.appendChild(el('p', 'sub', 'Deixe esta tela aberta enquanto ouve: com a tela do celular apagada, o áudio para.'));
+        e1.appendChild(botao('O áudio parou? Tocar de novo', 'leve audio-denovo', function () { tocador(); renovarAcesa(); }));
+      };
+      if (a.audio.proprio && tocaAudioProprio()) {
+        // O tocador do proprio app (ver AUDIO_PROPRIO em Trilha.gs): a faixa vem pelo servidor quando ela toca em
+        // "Ouvir a aula" e segue tocando com a tela apagada. Se a faixa nao vier, ou o aparelho nao a tocar, entra
+        // o tocador do Drive, como antes, sem ela precisar fazer nada.
+        var caixaProprio = el('div');
+        // Uma vez so, e so com esta aula ainda na tela (o tocador que sai de cena tambem avisa erro).
+        var vezDaAula = VEZ, foiParaODrive = false;
+        var paraODrive = function () {
+          if (foiParaODrive || vezDaAula !== VEZ) return;
+          foiParaODrive = true;
+          soltarAudio(); if (caixaProprio.parentNode) caixaProprio.parentNode.removeChild(caixaProprio); comDrive();
+        };
+        var bOuvir = botao('▶ Ouvir a aula', '', function () {
+          bOuvir.disabled = true; bOuvir.textContent = 'Carregando o áudio…';
+          chamar('audioAula', { aula: a.id }, function (res) {
+            var t = (res && res.ok && res.b64) ? montarAudio(res, a.titulo) : null;
+            if (!t) { paraODrive(); return; }
+            t.addEventListener('error', paraODrive);
+            caixaProprio.textContent = '';
+            caixaProprio.appendChild(t);
+            caixaProprio.appendChild(botao('O áudio não tocou? Usar o outro tocador', 'leve audio-denovo', paraODrive));
+            // Comeca a tocar; se o celular so deixa tocar com um toque no proprio tocador, ele fica ali, pronto.
+            try { var pr = t.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+            renovarAcesa();
+          }, true);
+        });
+        caixaProprio.appendChild(bOuvir);
+        e1.appendChild(caixaProprio);
+      } else comDrive();
     } else {
       // Enquanto o audio nao toca dentro do app, abre o arquivo do audio (nunca a pasta).
       e1.appendChild(linkBotao('🎧 Ouvir a aula', a.audio.link));
@@ -1141,7 +1206,9 @@
       : (at === null ? 'Você concluiu a trilha inteira.' : 'Volte à trilha para ver o próximo passo.');
     // A parte pratica que ficou com quem aplica (nao trava a trilha dela; 21/11/2026).
     var pend = res.trilha && res.trilha.estado ? (res.trilha.estado.pendencias || []).filter(function (x) { return !at || x.id !== at.id; }) : [];
-    if (res.passou && pend.length) proximo += ' Com quem aplica: ' + pend.map(function (x) { return x.titulo; }).join(', ') + '.';
+    // Quem passou fica com o "Agora vem" (ou com "Você concluiu"), tenha ou nao outra pendencia: "Refaça as
+    // perguntas" e so de quem nao passou (03/12/2026: passava sem outra pendencia e lia "Passou. Refaça…").
+    if (res.passou) { if (pend.length) proximo += ' Com quem aplica: ' + pend.map(function (x) { return x.titulo; }).join(', ') + '.'; }
     else if (res.proxima === 'aguarda_diretoria') proximo = 'A trilha fica parada aqui até a Diretoria decidir. Continue atendendo no que você já está liberada.';
     else proximo = 'Refaça as perguntas das aulas desta etapa.' + (res.abreEm ? ' A próxima tentativa abre a partir de ' + res.abreEm + '.' : '');
     r.appendChild(el('div', res.passou ? 'bom' : 'aviso', (res.passou ? 'Passou. ' : 'Não passou desta vez. ') + proximo));
