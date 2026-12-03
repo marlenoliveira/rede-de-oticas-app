@@ -432,8 +432,9 @@
     if (p.motivo) cab.appendChild(el('div', 'resumo', p.motivo));
     // Parte pratica pendente com quem aplica (21/11/2026): nao trava a trilha dela, mas tem prazo; o atraso fica em vermelho.
     (p.pendencias || []).forEach(function (x) {
-      cab.appendChild(el('div', 'resumo' + (x.atrasada ? ' atrasada' : ''), (x.atrasada ? 'ATRASADA: ' : 'Pendente: ') + x.titulo + ' · desde ' + x.desde +
-        (x.atrasada ? ' · o prazo era ' : ' · prazo até ') + x.ateEm + (x.refazer ? ' · marcada para refazer' : '')));
+      // A Ponte e a avaliacao do 5o dia nao tem data nem prazo (`desde` e `ateEm` vazios): so o titulo (03/12/2026).
+      cab.appendChild(el('div', 'resumo' + (x.atrasada ? ' atrasada' : ''), (x.atrasada ? 'ATRASADA: ' : 'Pendente: ') + x.titulo + (x.desde ? ' · desde ' + x.desde : '') +
+        (x.ateEm ? (x.atrasada ? ' · o prazo era ' : ' · prazo até ') + x.ateEm : '') + (x.refazer ? ' · marcada para refazer' : '')));
     });
     // Faixa da regua das Regras de uso, com as mesmas cores do treino (17/11/2026).
     var FAIXA_TRILHA = { lembrete: 'Lembrete', conversa: 'Conversa com a gerente', advertencia: 'Advertência por escrito', diretoria: 'A Diretoria decide' };
@@ -493,7 +494,8 @@
         a.href = x.link; a.target = '_blank'; a.rel = 'noopener';
         bx.appendChild(a);
       }
-      if (x.pendencia) bx.appendChild(el('div', x.pendencia.atrasada ? 'atrasada' : '', (x.pendencia.atrasada ? 'Atrasada: o prazo era ' : 'Prazo: até ') + x.pendencia.ateEm + ' (' + x.pendencia.prazo + ' dias úteis depois da prova).'));
+      // So a parte pratica que tem prazo (as dos blocos e as simulacoes). A Ponte e o 5o dia nao tem: `ateEm` vazio (03/12/2026).
+      if (x.pendencia && x.pendencia.ateEm) bx.appendChild(el('div', x.pendencia.atrasada ? 'atrasada' : '', (x.pendencia.atrasada ? 'Atrasada: o prazo era ' : 'Prazo: até ') + x.pendencia.ateEm + ' (' + x.pendencia.prazo + ' dias úteis depois da prova).'));
       bx.appendChild(el('div', '', 'Esta marcação é o registro oficial.'));
       f.appendChild(bx);
       if (x.id === 'ponte') {
