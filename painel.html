@@ -410,7 +410,7 @@
       var sel = el('select');
       r.candidatas.forEach(function (c, i) { var o = el('option', '', c.loja + ' · ' + c.nome); o.value = String(i); sel.appendChild(o); });
       box.appendChild(sel);
-      [['ja_trabalha', 'Matricular: já trabalha na loja', 'começa pela Ponte'], ['nova', 'Matricular: vendedora nova', 'começa pelos Primeiros dias']].forEach(function (x) {
+      [['ja_trabalha', 'Matricular: já trabalha na loja', 'faz a Conversa da Ponte com quem aplica'], ['nova', 'Matricular: vendedora nova', 'começa pelos Primeiros dias']].forEach(function (x) {
         var b = el('button', x[0] === 'nova' ? 'leve' : '', x[1]);
         b.type = 'button';
         b.addEventListener('click', function () {
