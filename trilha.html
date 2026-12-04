@@ -431,7 +431,7 @@
         : 'Agora está fora do horário da trilha. Ela abre ' + HORARIO.texto + '. Dá para olhar, mas aula e prova só no horário.'));
     }
     if (e.modoTeste) {
-      r.appendChild(el('div', 'aviso', 'Modo de teste: tudo liberado para você ver o app inteiro, fora de ordem e fora do horário. As vendedoras seguem a ordem: uma aula depois da outra e o conteúdo de um dia por dia.'));
+      r.appendChild(el('div', 'aviso', 'Modo de teste: tudo liberado para você ver o app inteiro, fora de ordem e fora do horário. As vendedoras seguem a ordem: uma aula depois da outra.'));
     }
     r.appendChild(cartaoAgora(e));
     var cpp = cartaoProvaPronta(e);
@@ -737,11 +737,12 @@
     if (aberta) {
       rot('Sua aula de agora');
       tit(aberta.titulo);
-      // "Aula 2 de 3 de hoje" (19/11/2026): quantas faltam para fechar o dia da trilha. Quando ela continua um
+      // "Aula 2 de 3 deste dia da trilha" (19/11/2026; ate 03/12/2026 dizia "de hoje", da regra de um dia do roteiro
+      // por dia util, que nao existe mais): quantas faltam para fechar o dia da trilha. Quando ela continua um
       // dia aberto antes, a frase diz desde quando: depois dele, ainda pode começar outro hoje.
       var ad = e.aulaDoDia;
       if (ad && ad.total) {
-        c.appendChild(el('p', 'sub', 'Aula ' + ad.n + ' de ' + ad.total + (ad.deHoje ? ' de hoje.' : ' do dia da trilha que você começou em ' + ad.desde + '.')));
+        c.appendChild(el('p', 'sub', 'Aula ' + ad.n + ' de ' + ad.total + (ad.deHoje ? ' deste dia da trilha.' : ' do dia da trilha que você começou em ' + ad.desde + '.')));
       }
       txt('Ouça, leia e responda ' + REGRAS.aula.perguntas + ' perguntas. Com ' + REGRAS.aula.abre + ' certas, a próxima aula abre.');
       var bc = botao('Começar a aula', 'laranja', function () { telaAula(aberta); });
