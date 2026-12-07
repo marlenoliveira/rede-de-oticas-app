@@ -40,7 +40,7 @@
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<div style="background:#E8B027;color:#02306E;text-align:center;font:800 12px/22px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;letter-spacing:.06em">VERSÃO DE TESTE</div><script>window.AMBIENTE_TESTE = true;</script>
+<div style="background:#E8B027;color:#02306E;text-align:center;font:800 12px/22px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;letter-spacing:.06em">VERSÃO DE TESTE</div><script>window.AMBIENTE_TESTE = true; window.MENSAGEIRO_URL = "https://script.google.com/macros/s/AKfycbxcErJK3J7tdLPMMs-ucQXu5xvjUFvggnoWxnyQrSN4blOBUyOx24fiTG2qifsioO4/exec";</script>
 
 <x-dc>
 <helmet data-dc-atomics>
@@ -1098,6 +1098,8 @@ class Component extends DCLogic {
   get URL_SERVIDOR() {
     return 'https://script.google.com/macros/s/AKfycbyYoBctgbFxsAc2tN-n7HpOQLA63xAAysfzm46LXHq50awvC49Zjy8XHmfvtanfiXbogw/exec';
   }
+  // Mensageiro da Universidade ("Esqueci meu código", 07/12/2026): só a versão de teste tem; montar-teste.js põe o endereço.
+  get URL_MENSAGEIRO() { return (typeof window !== 'undefined' && window.MENSAGEIRO_URL) || ''; }
 
   /**
    * Link oficial do app, usado no texto de WhatsApp da entrega.
@@ -1169,17 +1171,27 @@ class Component extends DCLogic {
       this.setState({ esqueciAviso: 'Confira o e-mail: falta alguma parte, como o @ ou o .com.', esqueciOk: false });
       return;
     }
-    this._codigo = '';
-    this._aparelho = this.idDoAparelho();
+    // O pedido vai ao MENSAGEIRO DA UNIVERSIDADE (projeto à parte na conta universidadedarede@gmail.com), não ao
+    // servidor do app: o e-mail com o código sai da Universidade da Rede, nunca de conta pessoal (Marlen, 07/12/2026).
+    const url = this.URL_MENSAGEIRO;
+    if (!url) { this.setState({ esqueciAviso: 'Não deu para enviar agora. Fale com a gerente da sua loja.', esqueciOk: false }); return; }
     this.setState({ esqueciEnviando: true, esqueciAviso: null });
-    this.gs('esqueciCodigo', [em],
-      () => this.setState({ esqueciEnviando: false, esqueciOk: true,
-        esqueciAviso: 'Pronto. Se este e-mail estiver cadastrado, o código chega em alguns minutos. Olhe também a caixa de spam.' }),
-      (cod, r) => this.setState({ esqueciEnviando: false, esqueciOk: false,
+    const ok = () => this.setState({ esqueciEnviando: false, esqueciOk: true,
+        esqueciAviso: 'Pronto. Se este e-mail estiver cadastrado, o código chega em alguns minutos. Olhe também a caixa de spam.' });
+    const falha = (cod, r) => this.setState({ esqueciEnviando: false, esqueciOk: false,
         esqueciAviso: cod === 'fora_do_horario' ? ('O código só é enviado no horário da loja: ' + ((r && r.horario) || 'segunda a sábado') + '.')
           : cod === 'email_invalido' ? 'Confira o e-mail: falta alguma parte, como o @ ou o .com.'
           : (cod === 'sem_conexao' || cod === 'resposta_invalida') ? 'Sem internet agora. Confira a conexão e toque de novo.'
-          : 'Não deu para enviar agora. Tente de novo em alguns minutos ou fale com a gerente da sua loja.' }));
+          : 'Não deu para enviar agora. Tente de novo em alguns minutos ou fale com a gerente da sua loja.' });
+    let acabou = false;
+    const fim = f => { if (acabou) return; acabou = true; f(); };
+    setTimeout(() => fim(() => falha('sem_conexao')), 40000);
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: 'esqueciCodigo', args: ['', this.idDoAparelho(), em] }) })
+      .then(r => r.text())
+      .then(t => { let d = null; try { d = JSON.parse(t); } catch (e) {}
+        fim(() => (!d ? falha('resposta_invalida') : (d.ok === false ? falha(d.erro || 'erro', d) : ok()))); })
+      .catch(() => fim(() => falha('sem_conexao')));
   }
 
   identificar(codigo, guardarDepois, tentativa) {
