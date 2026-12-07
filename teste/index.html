@@ -110,8 +110,8 @@ a{color:#062D7B}a:hover{color:#F96B05}
 
     <div style="display:{{ mostrarSemEsqueci }};font-size:14px;color:#8A9099;margin-top:24px;line-height:1.5">Não sabe seu código? Fale com a gerente da sua loja.</div>
 
-    <!-- "Esqueci meu código" (07/12/2026): só na versão de teste por ora (window.AMBIENTE_TESTE). O servidor manda o
-         código para o e-mail cadastrado; a tela diz sempre a mesma coisa, exista o e-mail ou não. -->
+    <!-- "Esqueci meu código" (07/12/2026): o Mensageiro da Universidade manda o código para o e-mail cadastrado;
+         a tela diz sempre a mesma coisa, exista o e-mail ou não. -->
     <button style="display:{{ mostrarBotaoEsqueci }};width:100%;min-height:52px;margin-top:20px;border-radius:16px;background:#fff;color:#062D7B;font-size:16px;font-weight:800;border:2px solid #062D7B" onClick="{{ abrirEsqueci }}">Esqueci meu código</button>
     <div style="display:{{ mostrarEsqueci }};margin-top:20px;padding:16px;border-radius:16px;border:2px solid #EDEFF2;text-align:left">
       <div style="font-size:15px;font-weight:800;color:#062D7B">Receber o código no e-mail</div>
@@ -1098,8 +1098,13 @@ class Component extends DCLogic {
   get URL_SERVIDOR() {
     return 'https://script.google.com/macros/s/AKfycbyYoBctgbFxsAc2tN-n7HpOQLA63xAAysfzm46LXHq50awvC49Zjy8XHmfvtanfiXbogw/exec';
   }
-  // Mensageiro da Universidade ("Esqueci meu código", 07/12/2026): só a versão de teste tem; montar-teste.js põe o endereço.
-  get URL_MENSAGEIRO() { return (typeof window !== 'undefined' && window.MENSAGEIRO_URL) || ''; }
+  // Mensageiro da Universidade ("Esqueci meu código"): o e-mail sai da conta universidadedarede, nunca da pessoal.
+  // A versão de teste recebe o endereço dela pelo montar-teste.js (window.MENSAGEIRO_URL); as lojas usam este.
+  get URL_MENSAGEIRO() {
+    if (typeof window !== 'undefined' && window.MENSAGEIRO_URL) return window.MENSAGEIRO_URL;
+    if (typeof window !== 'undefined' && window.AMBIENTE_TESTE) return '';
+    return 'https://script.google.com/macros/s/AKfycbwnDsG-VBDVuYu9lBF12bbbgiHPRBKSZu4gqQIk0gIHQ4Qrbt2z2hgsPaEX1UyU94Is/exec';
+  }
 
   /**
    * Link oficial do app, usado no texto de WhatsApp da entrega.
@@ -1636,7 +1641,7 @@ class Component extends DCLogic {
     // Teclado de números da tela de código. Teclas grandes: o app é usado
     // em pé, no balcão, muitas vezes com uma mão só.
     const digitado = String(s.codigoDigitado || '');
-    const esqueciLigado = typeof window !== 'undefined' && !!window.AMBIENTE_TESTE;
+    const esqueciLigado = !!this.URL_MENSAGEIRO;
     const tecla = (texto, aoTocar, destaque) => ({
       texto: texto, tocar: aoTocar,
       fundo: destaque ? '#EDEFF2' : '#fff',

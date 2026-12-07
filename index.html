@@ -106,7 +106,19 @@ a{color:#062D7B}a:hover{color:#F96B05}
 
     <button style="width:100%;min-height:60px;margin-top:20px;border-radius:16px;background:{{ fundoEntrar }};color:#fff;font-size:19px;font-weight:800" onClick="{{ entrar }}">{{ rotuloEntrar }}</button>
 
-    <div style="font-size:14px;color:#8A9099;margin-top:24px;line-height:1.5">Não sabe seu código? Fale com a gerente da sua loja.</div>
+    <div style="display:{{ mostrarSemEsqueci }};font-size:14px;color:#8A9099;margin-top:24px;line-height:1.5">Não sabe seu código? Fale com a gerente da sua loja.</div>
+
+    <!-- "Esqueci meu código" (07/12/2026): o Mensageiro da Universidade manda o código para o e-mail cadastrado;
+         a tela diz sempre a mesma coisa, exista o e-mail ou não. -->
+    <button style="display:{{ mostrarBotaoEsqueci }};width:100%;min-height:52px;margin-top:20px;border-radius:16px;background:#fff;color:#062D7B;font-size:16px;font-weight:800;border:2px solid #062D7B" onClick="{{ abrirEsqueci }}">Esqueci meu código</button>
+    <div style="display:{{ mostrarEsqueci }};margin-top:20px;padding:16px;border-radius:16px;border:2px solid #EDEFF2;text-align:left">
+      <div style="font-size:15px;font-weight:800;color:#062D7B">Receber o código no e-mail</div>
+      <div style="font-size:14px;color:#3A3F47;margin-top:6px;line-height:1.4">Digite o e-mail cadastrado na loja. O código chega nele em alguns minutos.</div>
+      <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="seuemail@gmail.com" value="{{ esqueciEmail }}" onInput="{{ mudarEsqueciEmail }}" style="width:100%;margin-top:12px;min-height:52px;border:2px solid #EDEFF2;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:17px;color:#062D7B;outline:none" />
+      <div style="display:{{ mostrarEsqueciAviso }};margin-top:12px;padding:12px 14px;border-radius:12px;background:{{ esqueciAvisoFundo }};font-size:14px;font-weight:700;color:{{ esqueciAvisoCor }};line-height:1.4">{{ esqueciAviso }}</div>
+      <button style="width:100%;min-height:56px;margin-top:12px;border-radius:14px;background:{{ fundoEsqueciEnviar }};color:#fff;font-size:17px;font-weight:800" onClick="{{ enviarEsqueci }}">{{ rotuloEsqueciEnviar }}</button>
+      <button style="width:100%;min-height:48px;margin-top:8px;border-radius:14px;background:#fff;color:#8A9099;font-size:15px;font-weight:700;border:0" onClick="{{ fecharEsqueci }}">Voltar</button>
+    </div>
 
 
   </div>
@@ -830,6 +842,7 @@ class Component extends DCLogic {
     lojas: [], lojaSel: null, equipe: [], carregando: true, erroEquipe: null, okEquipe: null,
     ident: null, identErro: null, identCarregando: true,
     codigoDigitado: '', entrando: false, erroLogin: null, codigoParaTentar: null,
+    esqueci: false, esqueciEmail: '', esqueciEnviando: false, esqueciAviso: null, esqueciOk: false,
     horaInicio: null, tratamentos: {}, salvando: false, erroSalvar: null,
     atendimentos: [], atendCarregando: true, atendErro: null,
     conteudo: null, erroBanco: null,
@@ -1083,6 +1096,13 @@ class Component extends DCLogic {
   get URL_SERVIDOR() {
     return 'https://script.google.com/macros/s/AKfycbw8TGcUb7K76IvyTI3DNCwneXfj4jSt9_838rnR9CnbhLtW3XQQ8ITiP6liBdQEEOLeuw/exec';
   }
+  // Mensageiro da Universidade ("Esqueci meu código"): o e-mail sai da conta universidadedarede, nunca da pessoal.
+  // A versão de teste recebe o endereço dela pelo montar-teste.js (window.MENSAGEIRO_URL); as lojas usam este.
+  get URL_MENSAGEIRO() {
+    if (typeof window !== 'undefined' && window.MENSAGEIRO_URL) return window.MENSAGEIRO_URL;
+    if (typeof window !== 'undefined' && window.AMBIENTE_TESTE) return '';
+    return 'https://script.google.com/macros/s/AKfycbwnDsG-VBDVuYu9lBF12bbbgiHPRBKSZu4gqQIk0gIHQ4Qrbt2z2hgsPaEX1UyU94Is/exec';
+  }
 
   /**
    * Link oficial do app, usado no texto de WhatsApp da entrega.
@@ -1145,6 +1165,38 @@ class Component extends DCLogic {
    * Valida o codigo NO SERVIDOR. O navegador nunca decide se o codigo
    * presta - ele so entrega e espera a resposta.
    */
+  // "Esqueci meu código" (07/12/2026): pede ao servidor que mande o código ao e-mail cadastrado.
+  enviarEsqueci() {
+    const s = this.state;
+    if (s.esqueciEnviando) return;
+    const em = String(s.esqueciEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+      this.setState({ esqueciAviso: 'Confira o e-mail: falta alguma parte, como o @ ou o .com.', esqueciOk: false });
+      return;
+    }
+    // O pedido vai ao MENSAGEIRO DA UNIVERSIDADE (projeto à parte na conta universidadedarede@gmail.com), não ao
+    // servidor do app: o e-mail com o código sai da Universidade da Rede, nunca de conta pessoal (Marlen, 07/12/2026).
+    const url = this.URL_MENSAGEIRO;
+    if (!url) { this.setState({ esqueciAviso: 'Não deu para enviar agora. Fale com a gerente da sua loja.', esqueciOk: false }); return; }
+    this.setState({ esqueciEnviando: true, esqueciAviso: null });
+    const ok = () => this.setState({ esqueciEnviando: false, esqueciOk: true,
+        esqueciAviso: 'Pronto. Se este e-mail estiver cadastrado, o código chega em alguns minutos. Olhe também a caixa de spam.' });
+    const falha = (cod, r) => this.setState({ esqueciEnviando: false, esqueciOk: false,
+        esqueciAviso: cod === 'fora_do_horario' ? ('O código só é enviado no horário da loja: ' + ((r && r.horario) || 'segunda a sábado') + '.')
+          : cod === 'email_invalido' ? 'Confira o e-mail: falta alguma parte, como o @ ou o .com.'
+          : (cod === 'sem_conexao' || cod === 'resposta_invalida') ? 'Sem internet agora. Confira a conexão e toque de novo.'
+          : 'Não deu para enviar agora. Tente de novo em alguns minutos ou fale com a gerente da sua loja.' });
+    let acabou = false;
+    const fim = f => { if (acabou) return; acabou = true; f(); };
+    setTimeout(() => fim(() => falha('sem_conexao')), 40000);
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: 'esqueciCodigo', args: ['', this.idDoAparelho(), em] }) })
+      .then(r => r.text())
+      .then(t => { let d = null; try { d = JSON.parse(t); } catch (e) {}
+        fim(() => (!d ? falha('resposta_invalida') : (d.ok === false ? falha(d.erro || 'erro', d) : ok()))); })
+      .catch(() => fim(() => falha('sem_conexao')));
+  }
+
   identificar(codigo, guardarDepois, tentativa) {
     this._codigo = String(codigo || '').replace(/\D/g, '');
     this._aparelho = this.idDoAparelho();
@@ -1587,6 +1639,7 @@ class Component extends DCLogic {
     // Teclado de números da tela de código. Teclas grandes: o app é usado
     // em pé, no balcão, muitas vezes com uma mão só.
     const digitado = String(s.codigoDigitado || '');
+    const esqueciLigado = !!this.URL_MENSAGEIRO;
     const tecla = (texto, aoTocar, destaque) => ({
       texto: texto, tocar: aoTocar,
       fundo: destaque ? '#EDEFF2' : '#fff',
@@ -1700,6 +1753,22 @@ class Component extends DCLogic {
           tecla('0', digitar('0'), false),
           tecla('Limpar', () => this.setState({ codigoDigitado: '', erroLogin: null }), true)
         ]),
+
+      // ---- "Esqueci meu código" (07/12/2026, só na versão de teste por ora) ----
+      mostrarSemEsqueci: esqueciLigado ? 'none' : 'block',
+      mostrarBotaoEsqueci: (esqueciLigado && !s.esqueci) ? 'block' : 'none',
+      mostrarEsqueci: (esqueciLigado && s.esqueci) ? 'block' : 'none',
+      abrirEsqueci: () => this.setState({ esqueci: true, esqueciAviso: null, esqueciOk: false }),
+      fecharEsqueci: () => this.setState({ esqueci: false, esqueciAviso: null, esqueciOk: false, esqueciEnviando: false }),
+      esqueciEmail: s.esqueciEmail || '',
+      mudarEsqueciEmail: e => this.setState({ esqueciEmail: e.target.value, esqueciAviso: null, esqueciOk: false }),
+      mostrarEsqueciAviso: s.esqueciAviso ? 'block' : 'none',
+      esqueciAviso: s.esqueciAviso || '',
+      esqueciAvisoFundo: s.esqueciOk ? '#E8F5EC' : '#FBECEA',
+      esqueciAvisoCor: s.esqueciOk ? '#1E6B3A' : '#8E2A1F',
+      rotuloEsqueciEnviar: s.esqueciEnviando ? 'Enviando…' : 'Enviar o código',
+      fundoEsqueciEnviar: s.esqueciEnviando ? '#8A9099' : AZ,
+      enviarEsqueci: () => this.enviarEsqueci(),
 
       identNome: identNome,
       identEmail: id.email || '',
