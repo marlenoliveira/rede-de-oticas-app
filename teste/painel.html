@@ -79,6 +79,7 @@
   .tr-aplica { background: #F4F6F8; border-radius: 10px; padding: 10px 12px; margin: 10px 0 6px; }
   .tr-aplica b { display: block; margin-bottom: 4px; }
   .tr-aplica a { color: var(--azul); font-weight: 700; display: inline-block; margin: 6px 0 2px; min-height: 32px; }
+  .tr-video { color: var(--azul); font-weight: 800; display: block; margin: 0 0 12px; min-height: 32px; }
   a.zap { display: block; text-align: center; text-decoration: none; font-weight: 800; min-height: 48px; box-sizing: border-box;
     padding: 11px 18px; border-radius: 12px; border: 2px solid var(--verde); background: var(--verde); color: #fff; margin: 8px 0 2px; }
   .zap-dica { font-size: 14px; color: var(--cinza); margin: 0 0 4px; }
@@ -382,6 +383,13 @@
   function desenharTrilha(box, r, codigo) {
     box.appendChild(el('h2', '', 'Trilha do treinamento'));
     box.appendChild(el('p', 'resumo', 'Só quem está matriculada na trilha. Toque no nome para abrir a ficha.'));
+    // Video "A trilha no Painel" (03/12/2026): fica na pasta da gerencia, no Drive. O endereco vem do servidor;
+    // servidor antigo nao manda e a linha nao aparece.
+    if (r.video && r.video.link) {
+      var v = el('a', 'tr-video', 'Abrir no Drive: ' + (r.video.titulo || 'o vídeo deste Painel'));
+      v.href = r.video.link; v.target = '_blank'; v.rel = 'noopener';
+      box.appendChild(v);
+    }
     // Aba DIAS QUE NAO CONTAM (18/11/2026): se o app nao entendeu alguma linha (data que nao e data, loja que nao
     // existe), a Diretoria e a supervisao veem aqui qual. Sem isto, um erro de digitacao faria o feriado da cidade
     // voltar a contar como dia util, calado. So aparece quando ha linha com problema.
@@ -400,11 +408,11 @@
     });
     if (r.podeMatricular && r.candidatas.length) {
       box.appendChild(el('h2', '', 'Matricular na trilha'));
-      box.appendChild(el('p', 'resumo', 'Quem já trabalha na loja começa pela Ponte; a vendedora nova, pelos Primeiros dias. Lojas do piloto não aparecem.'));
+      box.appendChild(el('p', 'resumo', 'Quem já trabalha na loja faz a Ponte com quem aplica e já segue nas aulas; a vendedora nova começa pelos Primeiros dias. Lojas do piloto não aparecem.'));
       var sel = el('select');
       r.candidatas.forEach(function (c, i) { var o = el('option', '', c.loja + ' · ' + c.nome); o.value = String(i); sel.appendChild(o); });
       box.appendChild(sel);
-      [['ja_trabalha', 'Matricular: já trabalha na loja', 'começa pela Ponte'], ['nova', 'Matricular: vendedora nova', 'começa pelos Primeiros dias']].forEach(function (x) {
+      [['ja_trabalha', 'Matricular: já trabalha na loja', 'faz a Conversa da Ponte com quem aplica'], ['nova', 'Matricular: vendedora nova', 'começa pelos Primeiros dias']].forEach(function (x) {
         var b = el('button', x[0] === 'nova' ? 'leve' : '', x[1]);
         b.type = 'button';
         b.addEventListener('click', function () {
@@ -434,8 +442,9 @@
     if (p.motivo) cab.appendChild(el('div', 'resumo', p.motivo));
     // Parte pratica pendente com quem aplica (21/11/2026): nao trava a trilha dela, mas tem prazo; o atraso fica em vermelho.
     (p.pendencias || []).forEach(function (x) {
-      cab.appendChild(el('div', 'resumo' + (x.atrasada ? ' atrasada' : ''), (x.atrasada ? 'ATRASADA: ' : 'Pendente: ') + x.titulo + ' · desde ' + x.desde +
-        (x.atrasada ? ' · o prazo era ' : ' · prazo até ') + x.ateEm + (x.refazer ? ' · marcada para refazer' : '')));
+      // A Ponte e a avaliacao do 5o dia nao tem data nem prazo (`desde` e `ateEm` vazios): so o titulo (03/12/2026).
+      cab.appendChild(el('div', 'resumo' + (x.atrasada ? ' atrasada' : ''), (x.atrasada ? 'ATRASADA: ' : 'Pendente: ') + x.titulo + (x.desde ? ' · desde ' + x.desde : '') +
+        (x.ateEm ? (x.atrasada ? ' · o prazo era ' : ' · prazo até ') + x.ateEm : '') + (x.refazer ? ' · marcada para refazer' : '')));
     });
     // Faixa da regua das Regras de uso, com as mesmas cores do treino (17/11/2026).
     var FAIXA_TRILHA = { lembrete: 'Lembrete', conversa: 'Conversa com a gerente', advertencia: 'Advertência por escrito', diretoria: 'A Diretoria decide' };
@@ -495,7 +504,8 @@
         a.href = x.link; a.target = '_blank'; a.rel = 'noopener';
         bx.appendChild(a);
       }
-      if (x.pendencia) bx.appendChild(el('div', x.pendencia.atrasada ? 'atrasada' : '', (x.pendencia.atrasada ? 'Atrasada: o prazo era ' : 'Prazo: até ') + x.pendencia.ateEm + ' (' + x.pendencia.prazo + ' dias úteis depois da prova).'));
+      // So a parte pratica que tem prazo (as dos blocos e as simulacoes). A Ponte e o 5o dia nao tem: `ateEm` vazio (03/12/2026).
+      if (x.pendencia && x.pendencia.ateEm) bx.appendChild(el('div', x.pendencia.atrasada ? 'atrasada' : '', (x.pendencia.atrasada ? 'Atrasada: o prazo era ' : 'Prazo: até ') + x.pendencia.ateEm + ' (' + x.pendencia.prazo + ' dias úteis depois da prova).'));
       bx.appendChild(el('div', '', 'Esta marcação é o registro oficial.'));
       f.appendChild(bx);
       if (x.id === 'ponte') {

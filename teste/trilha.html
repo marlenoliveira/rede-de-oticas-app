@@ -81,6 +81,8 @@
   .ap { margin-top: 8px; }
   .audio-drive { width: 100%; height: 150px; margin: 8px 0; border-radius: 12px; overflow: hidden; background: #2A2B2E; }
   .audio-drive iframe { width: 100%; height: 100%; border: 0; }
+  button.audio-denovo { min-height: 44px; padding: 8px 14px; font-size: 16px; border-width: 1px; }
+  audio.audio-proprio { display: block; width: 100%; margin: 8px 0; }
   .ap-h2 { font-size: 22px; color: var(--azul); margin: 22px 0 6px; line-height: 1.25; }
   .ap-h3 { font-size: 19px; color: var(--azul); margin: 18px 0 4px; }
   .ap-parte { font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--laranja); margin: 18px 0 4px; }
@@ -200,7 +202,73 @@
   }
   var TELA = '', DESENHADA_EM = 0;
   var VEZ = 0;   // sobe a cada tela nova: a resposta de uma chamada feita numa tela que ja saiu nao redesenha nada
-  function raiz() { TELA = ''; VEZ++; var r = document.getElementById('raiz'); r.textContent = ''; if (window.scrollTo) window.scrollTo(0, 0); return r; }
+  function raiz() { TELA = ''; VEZ++; telaAcesa(false); soltarAudio(); var r = document.getElementById('raiz'); r.textContent = ''; if (window.scrollTo) window.scrollTo(0, 0); return r; }
+
+  // Audio da aula no tocador do proprio app (03/12/2026). O servidor busca a faixa (audioAula) e a tela monta um
+  // tocador comum do navegador, que segue tocando com a tela do celular apagada; o do Drive, num quadro, para.
+  // A faixa fica na memoria so enquanto a aula esta na tela: toda tela nova a solta (raiz).
+  var audioEl = null, audioEndereco = '';
+  function soltarAudio() {
+    if (audioEl) { try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {} audioEl = null; }
+    if (audioEndereco) { try { window.URL.revokeObjectURL(audioEndereco); } catch (e) {} audioEndereco = ''; }
+  }
+  /** Este aparelho monta e toca a faixa (arquivo m4a) num tocador proprio? Se nao, a aula usa o tocador do Drive. */
+  function tocaAudioProprio() {
+    try {
+      var t = document.createElement('audio');
+      return !!(window.atob && window.Blob && window.Uint8Array && window.URL && window.URL.createObjectURL && t.canPlayType && t.canPlayType('audio/mp4'));
+    } catch (e) { return false; }
+  }
+  /** A faixa que veio do servidor (base64) vira um tocador. Devolve o tocador, ou null se o aparelho nao conseguiu montar. */
+  function montarAudio(res, titulo) {
+    try {
+      var bin = window.atob(res.b64), n = bin.length, bytes = new window.Uint8Array(n);
+      for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      soltarAudio();
+      audioEndereco = window.URL.createObjectURL(new window.Blob([bytes], { type: res.tipo || 'audio/mp4' }));
+      var t = document.createElement('audio');
+      t.className = 'audio-proprio'; t.controls = true; t.preload = 'auto';
+      t.setAttribute('controlsList', 'nodownload');
+      t.src = audioEndereco;
+      audioEl = t;
+      // O nome da aula na tela de bloqueio do celular, onde o navegador mostra o que esta tocando.
+      try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new window.MediaMetadata({ title: titulo }); } catch (e) {}
+      return t;
+    } catch (e) { soltarAudio(); return null; }
+  }
+
+  // Tela acesa enquanto ela ouve a aula ou assiste a um video (03/12/2026; o Marlen: "estava travando os audios").
+  // O tocador do Drive para quando o celular apaga a tela, e a aula tem de 3 a 8 minutos: mais do que a maioria
+  // dos celulares fica aceso. Vale por ACESA_MIN minutos sem toque (cada toque renova) e so na aula e no video:
+  // toda tela nova solta (raiz). Aparelho sem o recurso, ou que recusa (economia de bateria), segue como antes.
+  var ACESA_MIN = 20, trava = null, modoAceso = false, relogioAcesa = null;
+  function soltarTrava() { if (trava) { try { trava.release(); } catch (e) {} trava = null; } }
+  function pedirTrava() {
+    if (!modoAceso || trava || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    try {
+      navigator.wakeLock.request('screen').then(function (t) {
+        // Saiu da aula enquanto o pedido estava a caminho, ou outro pedido chegou antes: esta trava nao fica.
+        if (!modoAceso || trava) { try { t.release(); } catch (e) {} return; }
+        trava = t;
+        if (t.addEventListener) t.addEventListener('release', function () { if (trava === t) trava = null; });
+      }, function () {});
+    } catch (e) {}
+  }
+  function renovarAcesa() {
+    if (!modoAceso) return;
+    if (relogioAcesa) clearTimeout(relogioAcesa);
+    relogioAcesa = setTimeout(soltarTrava, ACESA_MIN * 60000);
+    pedirTrava();
+  }
+  function telaAcesa(liga) {
+    modoAceso = !!liga;
+    if (relogioAcesa) { clearTimeout(relogioAcesa); relogioAcesa = null; }
+    if (liga) renovarAcesa(); else soltarTrava();
+  }
+  document.addEventListener('pointerdown', renovarAcesa, true);
+  // O navegador solta a trava quando a pagina sai da frente: ao voltar, pede de novo.
+  document.addEventListener('visibilitychange', function () { if (!document.visibilityState || document.visibilityState === 'visible') renovarAcesa(); });
 
   var CODIGO = guardado('rdoteste_codigo');
   var pendentes = 0;
@@ -359,23 +427,29 @@
     r.appendChild(el('p', 'sub', e.aulasFeitas + ' de ' + e.aulasTotal + ' aulas feitas'));
     // Aula a qualquer hora; prova so na loja, no horario (17/11/2026). Com a aula livre, o aviso so
     // aparece quando a vez e da prova.
-    if (HORARIO && !HORARIO.aberto && !e.concluida && (!HORARIO.aulaLivre || (e.atual && e.atual.tipo === 'prova'))) {
+    if (HORARIO && !HORARIO.aberto && !e.concluida && (!HORARIO.aulaLivre || (e.atual && e.atual.tipo === 'prova') || (e.prova && e.prova.estado === 'liberada'))) {
       r.appendChild(el('div', 'aviso', HORARIO.aulaLivre
         ? 'A prova é feita na loja, no horário: ' + HORARIO.texto + '. As aulas você faz quando quiser.'
         : 'Agora está fora do horário da trilha. Ela abre ' + HORARIO.texto + '. Dá para olhar, mas aula e prova só no horário.'));
     }
     if (e.modoTeste) {
-      r.appendChild(el('div', 'aviso', 'Modo de teste: tudo liberado para você ver o app inteiro, fora de ordem e fora do horário. As vendedoras seguem a ordem: uma aula depois da outra e o conteúdo de um dia por dia.'));
+      r.appendChild(el('div', 'aviso', 'Modo de teste: tudo liberado para você ver o app inteiro, fora de ordem e fora do horário. As vendedoras seguem a ordem: uma aula depois da outra.'));
     }
     r.appendChild(cartaoAgora(e));
+    var cpp = cartaoProvaPronta(e);
+    if (cpp) r.appendChild(cpp);
     var bp = blocoPendencias(e);
     if (bp) r.appendChild(bp);
     r.appendChild(blocoRever(e));
     var det = el('details');
     det.appendChild(el('summary', '', 'Ver o caminho todo'));
     e.passos.forEach(function (p) {
-      var c = el('div', 'passo ' + p.estado);
-      c.appendChild(el('div', 't', ICONE[p.estado] + ' ' + p.titulo));
+      // Passo de aulas com aula aberta enquanto a vez e de um video que nao fecha aula (`naoFecha`): aparece aberto,
+      // sem cadeado (so o desenho; o estado do passo continua o do servidor).
+      var desenho = p.estado;
+      if (desenho === 'fechado' && p.tipo === 'aulas' && e.aulas.some(function (a) { return a.passo === p.n && (a.estado === 'aberta' || a.refazer); })) desenho = 'atual';
+      var c = el('div', 'passo ' + desenho);
+      c.appendChild(el('div', 't', ICONE[desenho] + ' ' + p.titulo));
       // Parte pratica pendente com quem aplica (21/11/2026): nao trava a trilha dela.
       if (p.estado === 'pendente') c.appendChild(el('div', 'sub', 'Pendente com quem aplica. Não trava a sua trilha: siga nas aulas.'));
       if (p.tipo === 'aulas') listaAulas(c, p);
@@ -387,7 +461,9 @@
       }
       if (p.tipo === 'prova') {
         var sp = (e.provas && e.provas[p.id]) || e.prova;
-        if (sp.estado === 'liberada' || sp.estado === 'em_andamento') {
+        // So a prova da vez abre (a em foco, e.prova): uma de cada vez, na ordem. No modo de teste, todas (fora de ordem).
+        var provaDaVez = e.modoTeste || (e.prova && e.prova.id === p.id);
+        if (provaDaVez && (sp.estado === 'liberada' || sp.estado === 'em_andamento')) {
           var bsp = botao('Abrir a ' + (sp.nome || 'prova'), 'laranja', function () { telaProvaIntro(sp); });
           // Mesma regra do cartao da vez: a prova precisa caber inteira no horario (a que ja esta aberta continua).
           if (sp.estado === 'liberada' && HORARIO && !HORARIO.provaCabe) bsp.disabled = true;
@@ -462,8 +538,28 @@
     if (!pend.length) return null;
     var c = el('div', 'aviso');
     c.appendChild(el('b', '', 'Com quem aplica' + (QUEM_APLICA ? ' (' + QUEM_APLICA + ')' : '') + ':'));
-    pend.forEach(function (x) { c.appendChild(el('div', '', x.titulo + ' · prazo até ' + x.ateEm + (x.refazer ? ' · marcada para refazer' : ''))); });
+    // A Ponte e a avaliacao do 5o dia nao tem prazo (`ateEm` vazio): so o titulo, sem "prazo até" solto (03/12/2026).
+    pend.forEach(function (x) { c.appendChild(el('div', '', x.titulo + (x.ateEm ? ' · prazo até ' + x.ateEm : '') + (x.refazer ? ' · marcada para refazer' : ''))); });
     c.appendChild(el('p', 'sub', 'Não trava a sua trilha: siga nas aulas. Combine com quem aplica o dia da parte prática.'));
+    return c;
+  }
+
+  /**
+   * Prova pronta enquanto ela segue nas aulas (24/11/2026: a prova nao trava o conteudo). A prova da vez ja esta
+   * liberada (bloco fechado, no dia e no horario), mas o passo da vez e uma aula: um cartao para ela abrir a prova
+   * na loja, com supervisao, sem precisar abrir "Ver o caminho todo". No fim, quando so falta a prova, o cartao
+   * "agora" ja e o da prova, por isso aqui so entra quando o passo atual NAO e a prova.
+   */
+  function cartaoProvaPronta(e) {
+    if (e.concluida || !e.prova || e.prova.estado !== 'liberada') return null;
+    if (e.atual && e.atual.tipo === 'prova') return null;
+    if (provaAberta(e)) return null;
+    var c = el('div', 'aviso');
+    c.appendChild(el('b', '', 'Prova pronta: ' + (e.prova.nome || 'prova')));
+    c.appendChild(el('p', 'sub', 'Feita na loja, no horário, com supervisão. Não trava a sua trilha: siga nas aulas e faça a prova quando puder ser acompanhada na loja.'));
+    var b = botao('Abrir a ' + (e.prova.nome || 'prova'), 'laranja', function () { telaProvaIntro(e.prova); });
+    if (HORARIO && !HORARIO.provaCabe) { b.disabled = true; c.appendChild(el('p', 'sub', 'A prova precisa caber inteira no horário' + (HORARIO.texto ? ': ' + HORARIO.texto : '') + '.')); }
+    c.appendChild(b);
     return c;
   }
 
@@ -516,6 +612,18 @@
     videosDoPasso(p).forEach(function (v) {
       if (videosDoPasso(p).length > 1) r.appendChild(el('div', 'tit', v.titulo));
       r.appendChild(videoNaTela(v.id, v.titulo));
+    });
+    linksDoPasso(r, p);
+    telaAcesa(true);
+  }
+  /**
+   * Os botoes que o passo traz abaixo do video (03/12/2026): o passo do Demonstrativo de Lentes abre o proprio
+   * Demonstrativo e a folha "Como usar". Abrem em outra aba; a trilha fica onde esta. So endereco https.
+   */
+  function linksDoPasso(destino, p) {
+    (p.links || []).forEach(function (l) {
+      if (!l || !l.url || !/^https:\/\//.test(l.url)) return;
+      destino.appendChild(linkBotao(l.rotulo || 'Abrir', l.url));
     });
   }
   /** Os videos de um passo: um so, ou a lista (o passo 4 tem os do SsOtica 1 e 2). */
@@ -573,13 +681,23 @@
         return c;
       }
       var vs = videosDoPasso(p);
+      // Video que nao fecha aula (`naoFecha`, 03/12/2026) com ela ja nas aulas: o cartao deixa a aula dela a um
+      // toque, abaixo do botao de concluir. A aula marcada para refazer vem antes da proxima aula aberta, como no
+      // cartao "Refaça as perguntas". O texto nao diz que o video e novo (regra de 09/11/2026: o app nao registra mudanca).
+      var aulaDela = null;
+      if (p.naoFecha && e.aulasFeitas > 0) {
+        aulaDela = e.aulas.filter(function (a) { return a.refazer; })[0] || e.aulas.filter(function (a) { return a.estado === 'aberta'; })[0] || null;
+      }
       rot('Agora');
       tit(p.titulo);
       txt(vs.length > 1 ? 'Assista aos ' + vs.length + ' vídeos aqui e depois toque em "Assisti. Concluí".' : 'Assista ao vídeo aqui e depois toque em "Assisti. Concluí".');
+      if (aulaDela) c.appendChild(el('p', 'sub', 'As suas aulas continuam abertas.'));
       vs.forEach(function (v) {
         if (vs.length > 1) c.appendChild(el('p', 'sub', v.titulo));
         c.appendChild(videoNaTela(v.id, v.titulo));
       });
+      linksDoPasso(c, p);
+      telaAcesa(true);
       c.appendChild(botao('Assisti. Concluí', 'laranja', function (ev) {
         ev.target.disabled = true;
         chamar('concluirVideo', { video: at.id }, function (res) {
@@ -587,6 +705,11 @@
           if (res.trilha) { receber(res.trilha); desenharTrilha(); } else carregar();
         });
       }));
+      if (aulaDela) {
+        var ba = botao((aulaDela.refazer ? 'Refazer a aula: ' : 'Continuar a aula: ') + aulaDela.titulo, 'leve', function () { telaAula(aulaDela); });
+        if (foraHora) ba.disabled = true;
+        c.appendChild(ba);
+      }
       return c;
     }
     if (at.tipo === 'pessoa') {
@@ -597,7 +720,7 @@
       if (pp && pp.explica) txt(pp.explica);
       if (QUEM_APLICA) txt('Na sua loja, quem aplica: ' + QUEM_APLICA + '.');
       var pd = (e.pendencias || []).filter(function (x) { return x.id === at.id; })[0];
-      if (pd) txt('Prazo para quem aplica: até ' + pd.ateEm + '.');
+      if (pd && pd.ateEm) txt('Prazo para quem aplica: até ' + pd.ateEm + '.');
       txt('Não depende de você. Assim que for lançado, a próxima etapa abre aqui.');
       var lancs = (e.praticas && e.praticas[at.id]) || [];
       if (lancs.length) {
@@ -616,11 +739,12 @@
     if (aberta) {
       rot('Sua aula de agora');
       tit(aberta.titulo);
-      // "Aula 2 de 3 de hoje" (19/11/2026): quantas faltam para fechar o dia da trilha. Quando ela continua um
+      // "Aula 2 de 3 deste dia da trilha" (19/11/2026; ate 03/12/2026 dizia "de hoje", da regra de um dia do roteiro
+      // por dia util, que nao existe mais): quantas faltam para fechar o dia da trilha. Quando ela continua um
       // dia aberto antes, a frase diz desde quando: depois dele, ainda pode começar outro hoje.
       var ad = e.aulaDoDia;
       if (ad && ad.total) {
-        c.appendChild(el('p', 'sub', 'Aula ' + ad.n + ' de ' + ad.total + (ad.deHoje ? ' de hoje.' : ' do dia da trilha que você começou em ' + ad.desde + '.')));
+        c.appendChild(el('p', 'sub', 'Aula ' + ad.n + ' de ' + ad.total + (ad.deHoje ? ' deste dia da trilha.' : ' do dia da trilha que você começou em ' + ad.desde + '.')));
       }
       txt('Ouça, leia e responda ' + REGRAS.aula.perguntas + ' perguntas. Com ' + REGRAS.aula.abre + ' certas, a próxima aula abre.');
       var bc = botao('Começar a aula', 'laranja', function () { telaAula(aberta); });
@@ -805,12 +929,51 @@
     if (a.audio.noApp) {
       // O tocador do proprio Drive, dentro da aula (download liberado; ver AUDIO_NO_APP em Trilha.gs).
       var caixaAudio = el('div', 'audio-drive');
-      var fa = document.createElement('iframe');
-      fa.src = 'https://drive.google.com/file/d/' + a.audio.id + '/preview';
-      fa.title = 'Áudio da aula';
-      fa.setAttribute('allow', 'autoplay');
-      caixaAudio.appendChild(fa);
-      e1.appendChild(caixaAudio);
+      var tocador = function () {
+        var fa = document.createElement('iframe');
+        fa.src = 'https://drive.google.com/file/d/' + a.audio.id + '/preview';
+        fa.title = 'Áudio da aula';
+        fa.setAttribute('allow', 'autoplay');
+        caixaAudio.textContent = '';
+        caixaAudio.appendChild(fa);
+      };
+      // O audio parou (03/12/2026): o tocador e do Drive e nao avisa a tela quando falha. O botao carrega o tocador
+      // de novo, sem sair da aula. Sem link para o Drive, de proposito (Marlen, 14/11/2026: "tudo no app").
+      var comDrive = function () {
+        tocador();
+        e1.appendChild(caixaAudio);
+        e1.appendChild(el('p', 'sub', 'Deixe esta tela aberta enquanto ouve: com a tela do celular apagada, o áudio para.'));
+        e1.appendChild(botao('O áudio parou? Tocar de novo', 'leve audio-denovo', function () { tocador(); renovarAcesa(); }));
+      };
+      if (a.audio.proprio && tocaAudioProprio()) {
+        // O tocador do proprio app (ver AUDIO_PROPRIO em Trilha.gs): a faixa vem pelo servidor quando ela toca em
+        // "Ouvir a aula" e segue tocando com a tela apagada. Se a faixa nao vier, ou o aparelho nao a tocar, entra
+        // o tocador do Drive, como antes, sem ela precisar fazer nada.
+        var caixaProprio = el('div');
+        // Uma vez so, e so com esta aula ainda na tela (o tocador que sai de cena tambem avisa erro).
+        var vezDaAula = VEZ, foiParaODrive = false;
+        var paraODrive = function () {
+          if (foiParaODrive || vezDaAula !== VEZ) return;
+          foiParaODrive = true;
+          soltarAudio(); if (caixaProprio.parentNode) caixaProprio.parentNode.removeChild(caixaProprio); comDrive();
+        };
+        var bOuvir = botao('▶ Ouvir a aula', '', function () {
+          bOuvir.disabled = true; bOuvir.textContent = 'Carregando o áudio…';
+          chamar('audioAula', { aula: a.id }, function (res) {
+            var t = (res && res.ok && res.b64) ? montarAudio(res, a.titulo) : null;
+            if (!t) { paraODrive(); return; }
+            t.addEventListener('error', paraODrive);
+            caixaProprio.textContent = '';
+            caixaProprio.appendChild(t);
+            caixaProprio.appendChild(botao('O áudio não tocou? Usar o outro tocador', 'leve audio-denovo', paraODrive));
+            // Comeca a tocar; se o celular so deixa tocar com um toque no proprio tocador, ele fica ali, pronto.
+            try { var pr = t.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+            renovarAcesa();
+          }, true);
+        });
+        caixaProprio.appendChild(bOuvir);
+        e1.appendChild(caixaProprio);
+      } else comDrive();
     } else {
       // Enquanto o audio nao toca dentro do app, abre o arquivo do audio (nunca a pasta).
       e1.appendChild(linkBotao('🎧 Ouvir a aula', a.audio.link));
@@ -839,6 +1002,7 @@
     e2.appendChild(texto);
     var e3 = etapa(3, 'Responder', REGRAS.aula.perguntas + ' perguntas. Com ' + REGRAS.aula.abre + ' certas, a próxima aula abre.');
     e3.appendChild(botao('Responder as perguntas', 'laranja', function () { perguntasAula(a); }));
+    telaAcesa(true);
   }
 
   function alternativas(nome, lista, aoEscolher) {
@@ -1045,7 +1209,9 @@
       : (at === null ? 'Você concluiu a trilha inteira.' : 'Volte à trilha para ver o próximo passo.');
     // A parte pratica que ficou com quem aplica (nao trava a trilha dela; 21/11/2026).
     var pend = res.trilha && res.trilha.estado ? (res.trilha.estado.pendencias || []).filter(function (x) { return !at || x.id !== at.id; }) : [];
-    if (res.passou && pend.length) proximo += ' Com quem aplica: ' + pend.map(function (x) { return x.titulo; }).join(', ') + '.';
+    // Quem passou fica com o "Agora vem" (ou com "Você concluiu"), tenha ou nao outra pendencia: "Refaça as
+    // perguntas" e so de quem nao passou (03/12/2026: passava sem outra pendencia e lia "Passou. Refaça…").
+    if (res.passou) { if (pend.length) proximo += ' Com quem aplica: ' + pend.map(function (x) { return x.titulo; }).join(', ') + '.'; }
     else if (res.proxima === 'aguarda_diretoria') proximo = 'A trilha fica parada aqui até a Diretoria decidir. Continue atendendo no que você já está liberada.';
     else proximo = 'Refaça as perguntas das aulas desta etapa.' + (res.abreEm ? ' A próxima tentativa abre a partir de ' + res.abreEm + '.' : '');
     r.appendChild(el('div', res.passou ? 'bom' : 'aviso', (res.passou ? 'Passou. ' : 'Não passou desta vez. ') + proximo));
@@ -1054,10 +1220,18 @@
 
   // Tela parada (tablet da loja, icone na tela de inicio do celular): ao voltar para ela depois de um minuto, a
   // trilha se atualiza sozinha. Sem isto, "Por hoje é só" e o botao apagado da prova ficavam velhos no dia seguinte.
-  // Com um video no cartao (passo de video) nao atualiza: recarregar pararia o video no meio.
+  // Com um video no cartao (passo de video), recarregar pararia o video no meio: so atualiza se a pagina ficou fora
+  // da frente por mais de VIDEO_FORA_MIN minutos (ninguem estava assistindo). Ate 02/12/2026 nunca atualizava com
+  // video no cartao; com o video que nao fecha aula (`naoFecha`) ela pode ficar dias com ele no cartao, e a prova
+  // liberada e a Ponte lancada ficariam velhas na tela.
+  var VIDEO_FORA_MIN = 10, SAIU_EM = 0;
   function aoVoltar() {
+    if (document.visibilityState === 'hidden') { SAIU_EM = Date.now(); return; }
+    var fora = SAIU_EM ? Date.now() - SAIU_EM : 0;
+    SAIU_EM = 0;   // cada volta conta uma vez so: sem saida nova, o video que ela esta assistindo nao recarrega
     var noVideo = ESTADO && ESTADO.atual && ESTADO.atual.tipo === 'video';
-    if (TELA === 'trilha' && !noVideo && !pendentes && Date.now() - DESENHADA_EM > 60000 && (!document.visibilityState || document.visibilityState === 'visible')) carregar();
+    if (noVideo && fora <= VIDEO_FORA_MIN * 60000) return;
+    if (TELA === 'trilha' && !pendentes && Date.now() - DESENHADA_EM > 60000 && (!document.visibilityState || document.visibilityState === 'visible')) carregar();
   }
   document.addEventListener('visibilitychange', aoVoltar);
   window.addEventListener('pageshow', aoVoltar);
