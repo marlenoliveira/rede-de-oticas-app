@@ -148,6 +148,8 @@
     regras_mudaram: 'As Regras de uso mudaram. Leia de novo e aceite.',
     loja_de_teste: 'A trilha não funciona na loja de teste.',
     fechada: 'Esta aula ainda não abriu: termine a anterior.',
+    aula_sem_estudo: 'Primeiro ouça ou leia a aula. As perguntas abrem depois do tempo da aula.',
+    aula_cedo: 'Ainda não deu o tempo desta aula. Continue ouvindo ou lendo.',
     amanha: 'Um dia da trilha por dia útil. Esta aula abre no próximo dia útil.',
     perguntas_pendentes: 'As perguntas desta aula ainda estão em aprovação. Aguarde; se passar de um dia, avise quem acompanha a loja.',
     sem_perguntas: 'Esta aula ainda não tem perguntas no app. Avise quem acompanha a loja.',
@@ -302,6 +304,7 @@
   function msgErro(r) {
     var m = ERROS[(r && r.erro) || ''] || 'Algo deu errado. Tente de novo em alguns segundos.';
     // A aula e livre; so a prova tem horario (17/11/2026). "A trilha abre..." so vale se a aula voltar ao horario.
+    if (r && r.erro === 'aula_cedo' && r.faltamMin) m += ' As perguntas abrem em ' + r.faltamMin + (r.faltamMin === 1 ? ' minuto.' : ' minutos.');
     if (r && r.horario) m += (r.erro === 'fora_do_horario_prova' ? ' O horário é ' : ' A trilha abre ') + r.horario + '.';
     return m;
   }
@@ -1027,6 +1030,7 @@
       var x = raiz();
       barraQuem(x);
       x.appendChild(el('p', 'sub', a.titulo));
+      if (!res.ok && (res.erro === 'aula_cedo' || res.erro === 'aula_sem_estudo')) { telaErro(x, msgErro(res), function () { telaAula(a); }, 'Voltar à aula'); return; }
       if (!res.ok) { telaErro(x, msgErro(res), desenharTrilha, 'Voltar à trilha'); return; }
       var topo = el('div');
       x.appendChild(topo);
