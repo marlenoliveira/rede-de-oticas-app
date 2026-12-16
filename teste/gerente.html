@@ -1075,7 +1075,7 @@
         x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
       });
       if (!n) { l.appendChild(el('p', 'sub', 'Não achei aqui. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
-      var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui, nem no Manual, nem no de Exceções?')); fim.appendChild(rico('span', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
+      var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui, nem no Manual, nem no de Exceções?')); fim.appendChild(rico('div', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
     }
     i.addEventListener('input', lista); lista();
   }
@@ -1204,7 +1204,7 @@
         var t = s.value.charAt(0), f = Object.keys(faltou).filter(function (i) { return faltou[i]; }).map(Number), nota = t === 't' ? 13 - f.length : numero(n.value);
         chamar('gerenteAvaliar', { loja: x.loja, nome: x.nome, tipo: { s: 'simulacao', p: 'pratica', t: 'treze' }[t], item: s.value.slice(1), nota: nota, faltou: f, obs: ob.value }, function (c) { av.textContent = ''; av.appendChild(el('div', c.ok ? 'bom' : 'erro', c.ok ? 'Guardado. Ela já vê no app.' : 'Confira a nota.')); });
       })); r.appendChild(av);
-      r.appendChild(el('h2', 's', 'O que ela fez')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia' };
+      r.appendChild(el('h2', 's', 'O que ela fez')); r.appendChild(el('p', 'sub', 'Nos dias 11, 12 e 17, ela teve alguém ao lado. Pergunte a essa pessoa: ela fez sozinha, e ficou certo?')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia' };
       l.filter(function (e) { return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
         var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' ? ' ' + e[3] : '') + (e[2] ? ' · dia ' + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : e[3] === 'adiada' ? 'ficou para quando acontecer' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' ? e[4] + '%' : e[4]) : '')));
         if (e[1] === 'missao' && e[5] && e[3] !== 'adiada') { var ds = D.dias[e[2] - 1], m = ds ? (ds.m || D.conduzir) : null; Object.keys(e[5]).forEach(function (k) { var c2 = m && m.c.filter(function (y) { return y.id === k; })[0], y = e[5][k]; t.appendChild(rico('div', 'c', '**' + (c2 ? c2.r : k) + ':** ' + (y === true ? 'sim' : y === false ? 'não' : y))); }); }
