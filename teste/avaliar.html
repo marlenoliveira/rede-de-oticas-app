@@ -26,8 +26,10 @@ a.bt{display:block;background:#C2570A;color:#fff;text-align:center;text-decorati
 (function () {
   'use strict';
   var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbyYoBctgbFxsAc2tN-n7HpOQLA63xAAysfzm46LXHq50awvC49Zjy8XHmfvtanfiXbogw/exec';
-  function le(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function poe(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  // ?p=b: uma segunda pessoa no mesmo navegador (cada uma com o seu pedido e o seu progresso)
+  var P = (location.search.match(/[?&]p=(\w{1,8})/) || ['', ''])[1], PRE = P ? 'v' + P + '_' : '';
+  function le(k) { try { return localStorage.getItem(PRE + k) || ''; } catch (e) { return ''; } }
+  function poe(k, v) { try { localStorage.setItem(PRE + k, v); } catch (e) {} }
   var chave = le('rdoteste_visita');
   if (!/^visita-\d{4}-[0-9a-f]{40}$/.test(chave)) {
     var b = new Uint8Array(22), h = '', num; crypto.getRandomValues(b);
@@ -43,7 +45,7 @@ a.bt{display:block;background:#C2570A;color:#fff;text-align:center;text-decorati
         if (d && d.ok && d.tem) {
           poe('rdoteste_codigo', chave); t.textContent = 'Acesso liberado. Toque no botão para entrar.';
           document.getElementById('n').style.display = 'none';
-          document.getElementById('b').innerHTML = '<a class="bt" href="gerente.html">Entrar no Curso da Gerente</a>'; return;
+          document.getElementById('b').innerHTML = '<a class="bt" href="gerente.html' + (P ? '?p=' + P : '') + '">Entrar no Curso da Gerente</a>'; return;
         }
         t.textContent = 'Este é o número do seu pedido. Espere nesta tela: o acesso abre sozinho em alguns minutos.'; setTimeout(ver, 6000);
       }).catch(function () { t.textContent = 'Sem resposta do servidor. Tentando de novo…'; setTimeout(ver, 8000); });
