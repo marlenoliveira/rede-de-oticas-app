@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TESTE · Acesso para avaliação</title>
+<style>
+body{margin:0;background:#fff;color:#14202e;font:20px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 18px}
+h1{color:#02306E;font-size:28px;margin:8px 0}
+.n{font-size:64px;font-weight:800;color:#02306E;letter-spacing:.08em;text-align:center;margin:24px 0;border:3px solid #02306E;border-radius:14px;padding:10px}
+a.bt{display:block;background:#C2570A;color:#fff;text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:16px;margin:18px 0}
+</style>
+</head>
+<body>
+<div style="background:#E8B027;color:#02306E;text-align:center;font:800 12px/22px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;letter-spacing:.06em">VERSÃO DE TESTE</div><script>window.AMBIENTE_TESTE = true; window.MENSAGEIRO_URL = "https://script.google.com/macros/s/AKfycbxcErJK3J7tdLPMMs-ucQXu5xvjUFvggnoWxnyQrSN4blOBUyOx24fiTG2qifsioO4/exec";</script>
+
+<main>
+<h1>Acesso para avaliação</h1>
+<p id="t">Pedindo o acesso…</p>
+<div class="n" id="n"></div>
+<div id="b"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbyYoBctgbFxsAc2tN-n7HpOQLA63xAAysfzm46LXHq50awvC49Zjy8XHmfvtanfiXbogw/exec';
+  function le(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function poe(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var chave = le('rdoteste_visita');
+  if (!/^visita-\d{4}-[0-9a-f]{40}$/.test(chave)) {
+    var b = new Uint8Array(22), h = '', num; crypto.getRandomValues(b);
+    for (var i = 0; i < 20; i++) h += ('0' + b[i].toString(16)).slice(-2);
+    num = String(1000 + ((b[20] * 256 + b[21]) % 9000)); chave = 'visita-' + num + '-' + h; poe('rdoteste_visita', chave);
+  }
+  document.getElementById('n').textContent = chave.split('-')[1];
+  var t = document.getElementById('t');
+  function ver() {
+    fetch(URL_SERVIDOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'gerenteConvidada', args: [chave, 'avaliacao'] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.tem) {
+          poe('rdoteste_codigo', chave); t.textContent = 'Acesso liberado. Toque no botão para entrar.';
+          document.getElementById('n').style.display = 'none';
+          document.getElementById('b').innerHTML = '<a class="bt" href="gerente.html">Entrar no Curso da Gerente</a>'; return;
+        }
+        t.textContent = 'Este é o número do seu pedido. Espere nesta tela: o acesso abre sozinho em alguns minutos.'; setTimeout(ver, 6000);
+      }).catch(function () { t.textContent = 'Sem resposta do servidor. Tentando de novo…'; setTimeout(ver, 8000); });
+  }
+  ver();
+})();
+</script>
+</body>
+</html>
