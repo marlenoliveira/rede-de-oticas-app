@@ -126,7 +126,7 @@
   #abas button { flex: 1; min-height: 60px; border: 0; background: none; color: var(--cinza); font-size: 13px; font-weight: 700; margin: 0; padding: 6px 0; border-radius: 0; }
   #abas button.on { color: var(--azul); box-shadow: inset 0 3px 0 var(--laranja); }
   #abas svg { display: block; margin: 0 auto 3px; width: 24px; height: 24px; }
-  #aguarde { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #aguarde { bottom: calc(76px + env(safe-area-inset-bottom)); white-space: nowrap; }
   .et { display: flex; gap: 12px; align-items: center; text-align: left; background: #fff; color: var(--tinta); border: 2px solid var(--linha); padding: 12px; font-weight: 400; min-height: 64px; line-height: 1.3; }
   .et .b { flex: 0 0 36px; height: 36px; border-radius: 18px; border: 3px solid var(--linha); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--cinza); box-sizing: border-box; }
   .et.ok .b { background: var(--verde); border-color: var(--verde); color: #fff; }
@@ -160,7 +160,8 @@
   .item { border-top: 1px solid var(--linha); padding: 10px 0; display: flex; gap: 12px; align-items: flex-start; }
   .item input { width: 28px; height: 28px; flex: 0 0 auto; margin-top: 2px; } .item .h { font-weight: 800; color: var(--laranja); }
   .item.ok .o { color: var(--cinza); } .item .c { font-size: 16px; color: var(--cinza); } .item .n { font-size: 16px; color: var(--vermelho); }
-  .linklim { display: inline; width: auto; min-height: 0; padding: 0; margin: 0; border: 0; background: none; color: var(--azul); font-weight: 800; text-decoration: underline; }
+  .linklim { position: relative; display: inline; width: auto; min-height: 0; padding: 0; margin: 0; border: 0; background: none; color: var(--azul); font-weight: 800; text-decoration: underline; }
+  .linklim::after { content: ''; position: absolute; top: -9px; bottom: -9px; left: -5px; right: -5px; }
   .folha { position: fixed; inset: 0; background: #fff; z-index: 20; overflow: auto; -webkit-overflow-scrolling: touch; }
   .folha > div { max-width: 640px; margin: 0 auto; padding: 12px 16px 60px; }
   .folha .topo { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--linha); padding: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 2; }
@@ -189,12 +190,12 @@
   var ERROS = {
     nao_convidada: 'Este curso é só para quem foi convidada. Fale com a supervisora.',
     so_na_versao_de_teste: 'O curso ainda não está neste app.',
-    codigo_invalido: 'Seu código não foi reconhecido. Entre de novo pelo app.',
+    codigo_invalido: 'Código não reconhecido. Confira e digite de novo.',
     inativo: 'Seu acesso está desativado. Fale com a supervisora.',
-    muitas_tentativas: 'Muitas tentativas com código errado. Espere 5 minutos e entre de novo pelo app.',
+    muitas_tentativas: 'Muitas tentativas com código errado. Espere 5 minutos e tente de novo.',
     codigo_duplicado: 'Há um problema no seu cadastro. Fale com a Diretoria.',
     papel_invalido: 'Há um problema no seu cadastro. Fale com a Diretoria.',
-    sem_codigo: 'Entre primeiro no app com o seu código.',
+    sem_codigo: 'Digite o seu código para entrar.',
     aprovada: 'Você já passou na prova.',
     prova_supervisora: 'Você já fez as duas versões da prova. Agora, a supervisora combina com você o que treinar.',
     prova_fechada: 'A prova ainda está fechada. Ela abre quando a supervisora liberar, depois das seis simulações.',
@@ -378,10 +379,26 @@
   function voltarAoApp() { window.location.href = './'; }
   function codigoMorto(d) {
     if (d.erro === 'codigo_invalido' || d.erro === 'inativo' || d.erro === 'codigo_duplicado') guardar('rdoteste_codigo', '');
-    telaErro(raiz(true), msgErro(d), voltarAoApp, 'Entrar pelo app');
+    telaEntrar(msgErro(d));
+  }
+  /** Entrada do curso: o mesmo codigo do app, conferido no servidor. So fica guardado no aparelho depois que o servidor aceita. */
+  function telaEntrar(erro) {
+    CODIGO = ''; D = null;
+    var r = raiz(true), i = el('input', 'cx'), av = el('div');
+    titulo(r, 'Curso da Gerente', 'Digite o seu código de acesso. É o mesmo do app.');
+    i.type = 'tel'; i.setAttribute('inputmode', 'numeric'); i.setAttribute('autocomplete', 'off'); i.setAttribute('maxlength', '12'); i.setAttribute('aria-label', 'Código de acesso');
+    i.style.fontSize = '28px'; i.style.textAlign = 'center'; i.style.letterSpacing = '.18em'; r.appendChild(i); r.appendChild(av);
+    if (erro) av.appendChild(el('div', 'erro', erro));
+    function entrar() {
+      var c = i.value.replace(/\D/g, ''); av.textContent = '';
+      if (c.length < 6) { av.appendChild(el('div', 'aviso', 'O código tem pelo menos 6 números.')); i.focus(); return; }
+      CODIGO = c; carregar();
+    }
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.blur(); entrar(); } });
+    r.appendChild(botao('Entrar', 'laranja', entrar)); r.appendChild(botao('Esqueci meu código', 'leve', voltarAoApp));
   }
   function telaErro(r, texto, acao, rotulo) { r.appendChild(el('div', 'erro', texto)); r.appendChild(botao(rotulo || 'Tentar de novo', '', acao || carregar)); }
-  function naoSouEu() { guardar('rdoteste_codigo', ''); voltarAoApp(); }
+  function naoSouEu() { guardar('rdoteste_codigo', ''); telaEntrar(); }
   function misturar(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function diaDe(ms) { var d = new Date(ms); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); }
@@ -580,12 +597,13 @@
     var c = el('div'); r.appendChild(c);
     var video = id.charAt(0) === 'v', vez = VEZ;
     c.appendChild(botao(video ? '▶ Ver o vídeo' : '▶ Ouvir a aula', 'laranja', function () {
-      c.textContent = ''; c.appendChild(el('p', 'sub', video ? 'Baixando o vídeo…' : 'Baixando o áudio…'));
+      // O iPhone so deixa comecar sozinho o tocador que nasceu no toque: ele nasce aqui, e o arquivo entra depois de baixar.
+      var t = document.createElement(video ? 'video' : 'audio'); try { t.load(); } catch (x) {}
+      c.textContent = ''; c.appendChild(el('p', 'sub', (video ? 'Baixando o vídeo.' : 'Baixando o áudio.') + ' Uns 10 segundos, e ele começa sozinho.'));
       pegarMidia(id, video ? 'Baixando o vídeo…' : 'Baixando o áudio…', function (u, e) {
         if (vez !== VEZ) return;
         c.textContent = '';
         if (!u) { telaErro(c, msgErro(e), function () { c.textContent = ''; tocador(c, id, nome, fim); }); return; }
-        var t = document.createElement(video ? 'video' : 'audio');
         t.controls = true; t.setAttribute('playsinline', ''); t.setAttribute('controlsList', 'nodownload'); t.className = video ? '' : 'audio-proprio'; t.src = u;
         if (!video) audioEl = t;
         var foi = false;
@@ -597,7 +615,11 @@
           c.appendChild(v); c.appendChild(el('p', 'sub', 'Pode apagar a tela: o áudio continua.'));
         }
         try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: nome, artist: 'Curso da Gerente' }); } catch (x) {}
-        telaAcesa(true); var pr = t.play(); if (pr && pr.catch) pr.catch(function () {});
+        telaAcesa(true); var pr = t.play(); if (pr && pr.catch) pr.catch(function (x) {
+          if (!x || x.name !== 'NotAllowedError') return;
+          var b = botao(video ? '▶ Tocar o vídeo' : '▶ Tocar a aula', 'laranja', function () { t.play(); });
+          c.insertBefore(b, c.firstChild); t.addEventListener('playing', function () { if (b.parentNode) b.parentNode.removeChild(b); });
+        });
       });
     }));
   }
@@ -1055,7 +1077,7 @@
           else if (n === 1) tx.appendChild(el('b', 'o', (String(l[1]).match(/\*\*(.+?)\*\*/) || [0, l[1]])[1]));
           else tx.appendChild(rico('span', 'o', l[1]));
           if (n >= 3) tx.appendChild(rico('div', 'c', 'Certo: ' + l[2]));
-          if (n >= 4) { var d = el('details'); d.style.border = '0'; d.style.padding = '0'; d.style.margin = '0'; var s = el('summary', '', 'Não está?'); s.style.padding = '4px 0'; s.style.fontSize = '16px'; d.appendChild(s); d.appendChild(rico('div', 'c', l[3])); d.appendChild(linksManual((l[2] + ' ' + l[3]).match(/Manual[^.]*caps?\.[^).;]*/g) || '')); tx.appendChild(d); }
+          if (n >= 4) { var d = el('details'); d.style.border = '0'; d.style.padding = '0'; d.style.margin = '0'; var s = el('summary', '', 'Não está?'); s.style.padding = '10px 0'; s.style.fontSize = '16px'; d.appendChild(s); d.appendChild(rico('div', 'c', l[3])); d.appendChild(linksManual((l[2] + ' ' + l[3]).match(/Manual[^.]*caps?\.[^).;]*/g) || '')); tx.appendChild(d); }
           else tx.appendChild(botao('Ver a dica', 'linklim', function () { encher(4); }));
         }
         encher(dicas); it.appendChild(ck); it.appendChild(tx); r.appendChild(it);
@@ -1233,9 +1255,10 @@
 
   // ---------------------------------------------------------------- comeco
   function carregar() {
+    if (!CODIGO) { telaEntrar(); return; }
     var r = raiz(true); r.appendChild(el('p', 'sub', 'Abrindo o curso…'));
-    if (!CODIGO) { telaErro(raiz(true), ERROS.sem_codigo, voltarAoApp, 'Entrar pelo app'); return; }
     chamar('gerenteInicio', null, function (d) {
+      if (d.ok || d.erro === 'nao_convidada') guardar('rdoteste_codigo', CODIGO);
       if (!d.ok) { telaErro(raiz(true), msgErro(d), d.erro === 'nao_convidada' ? voltarAoApp : carregar, d.erro === 'nao_convidada' ? 'Voltar ao app' : ''); return; }
       D = d; E = estadoVazio(); D.ev.forEach(aplicar);
       NOMEFILA = 'rdoteste_ger_fila_' + liso(D.eu.loja + D.eu.nome).replace(/[^a-z0-9]/g, '');
