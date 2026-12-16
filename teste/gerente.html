@@ -1110,7 +1110,7 @@
     item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
     item('Mão na massa', 'Medir, conferir no lensômetro e ajustar no rosto', function () { folha('Mão na massa', function (c) { Object.keys(D.indice.tecnica).forEach(function (k) { c.appendChild(botao(D.indice.tecnica[k], 'op', function () { abrirTexto('tecnica', k); })); }); }); });
     item('Palavras do curso', 'O que quer dizer cada palavra: sangria, conversão, DNP…', function () { folha('Palavras do curso', desenharPalavras); });
-    item('Para ouvir no caminho', 'As aulas em áudio', telaOuvir);
+    item('Ouvir as aulas', 'As 17, em áudio', telaOuvir);
     item('Vídeos', 'Todos, num lugar só', telaVideos);
     item('Simulador', 'Refaça qualquer treino', telaSimulador);
     item('O que vão avaliar', 'As simulações, a prática, a prova e os 13 pontos', telaAvaliacao);
@@ -1146,7 +1146,7 @@
     }
   }
   function telaOuvir() {
-    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Para ouvir no caminho');
+    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Ouvir as aulas');
     D.dias.forEach(function (d) { var id = 'a' + ('0' + d.n).slice(-2); if (!D.midia[id] || !aberto(d.n)) return; r.appendChild(el('h2', 's', d.n + '. ' + d.t)); tocador(r, id, d.t, function () { if (!(E.feito[d.n] || {}).ouviu) registrar('ouviu', d.n); }); });
   }
   function telaVideos() {
