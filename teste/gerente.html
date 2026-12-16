@@ -1015,6 +1015,9 @@
     if (dia) volta(r, 'Dia ' + dia.n, function () { telaDia(dia); });
     titulo(r, 'Meu dia', 'Marque quando ficar pronto. Amanhã, a lista volta em branco. As horas são referência; a ordem é que vale. No dia em que a loja abre às 09:00, comece a lista às 09:00.'); var ct = el('p', 'selo'); r.appendChild(ct);
     function conta() { var n = Object.keys(m).length; ct.textContent = n + ' de ' + total + ' prontos'; ct.className = 'selo' + (n === total ? ' v' : ''); }
+    var sd = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()], w = D.semana.dias.filter(function (x) { return x[0] === sd; })[0];
+    if (w) r.appendChild(rico('div', 'cena', '**Tarefa de ' + sd.toLowerCase() + '.** ' + w[1]));
+    var dm = el('details'); dm.appendChild(el('summary', '', 'Uma vez por mês')); D.semana.mes.forEach(function (x) { dm.appendChild(rico('div', 'ap-li', '**' + x[0] + '.** ' + x[1])); }); r.appendChild(dm);
     D.meuDia.forEach(function (g, a) {
       r.appendChild(el('h2', 's', g.g));
       g.l.forEach(function (l, b) {
