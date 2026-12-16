@@ -81,7 +81,7 @@
   .ap-quadro { border-left: 6px solid var(--azul); background: #EEF3FA; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
   .ap-tab { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
   /* A tabela cabe na tela do celular: colunas iguais e texto quebrando (20/11/2026: a 375 px a 3a coluna saia cortada, sem sinal de que rolava). */
-  .ap-tab table { border-collapse: collapse; font-size: 16px; width: 100%; table-layout: fixed; overflow-wrap: anywhere; word-break: break-word; }
+  .ap-tab table { border-collapse: collapse; font-size: 16px; width: 100%; table-layout: fixed; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
   @media (max-width: 400px) { .ap-tab table { font-size: 14px; } .ap-tab th, .ap-tab td { padding: 6px; } }
   .ap-tab th, .ap-tab td { border: 1px solid var(--linha); padding: 8px; text-align: left; vertical-align: top; }
   .ap-tab th { background: #F3F5F8; }
@@ -479,11 +479,11 @@
   }
   var TEXTOS = {};
   function pegarTexto(peca, cap, pronto) {
-    var todo = peca === 'manual' ? 'todos' : cap, k = peca + '|' + cap;
+    var todo = peca === 'manual' || peca === 'exc' ? 'todos' : cap, k = peca + '|' + cap;
     if (TEXTOS[k]) { pronto(TEXTOS[k]); return; }
     chamar('gerenteTexto', { peca: peca, cap: todo }, function (r) {
       if (!r.ok) { pronto(null, r); return; }
-      if (r.caps) Object.keys(r.caps).forEach(function (c) { TEXTOS['manual|' + c] = r.caps[c]; }); else TEXTOS[k] = { t: r.t, b: r.b };
+      if (r.caps) Object.keys(r.caps).forEach(function (c) { TEXTOS[peca + '|' + c] = r.caps[c]; }); else TEXTOS[k] = { t: r.t, b: r.b };
       pronto(TEXTOS[k]);
     }, { sempre: 1 });
   }
@@ -491,15 +491,21 @@
     if (peca === 'manual') return 'Manual, cap. ' + cap + ': ' + D.indice.manual[cap];
     if (peca === 'pop') return 'POP: ' + D.indice.pop[cap];
     if (peca === 'tecnica') return D.indice.tecnica[cap];
+    if (peca === 'exc') return 'Exceções: ' + D.indice.exc[cap];
     return 'Aula escrita: ' + D.indice.trilha[cap];
   }
-  function abrirTexto(peca, cap, achar) {
+  /** so: titulos das partes do dia ('' e o comeco). O capitulo inteiro fica a um toque. */
+  function abrirTexto(peca, cap, achar, so) {
     folha(nomeTexto(peca, cap), function (c) {
       c.appendChild(el('p', 'sub', 'Abrindo…'));
       pegarTexto(peca, cap, function (s, r) {
         c.textContent = '';
         if (!s) { c.appendChild(el('div', 'erro', msgErro(r))); return; }
-        desenharTexto(c, s.b);
+        if (so) {
+          var vai = so.indexOf('') > -1;
+          desenharTexto(c, s.b.filter(function (x) { if (x.t === 'h3') vai = so.indexOf(x.x) > -1; return vai; }));
+          c.appendChild(botao('Ver o capítulo inteiro', 'leve', function () { c.textContent = ''; desenharTexto(c, s.b); }));
+        } else desenharTexto(c, s.b);
         if (achar) {
           var alvo = null, q = liso(achar);
           [].forEach.call(c.querySelectorAll('p,.ap-li,.ap-quadro,tr,h3'), function (x) { if (!alvo && liso(x.textContent).indexOf(q) > -1) alvo = x; });
@@ -525,24 +531,25 @@
     function buscar() {
       var q = liso(i.value.trim());
       if (q.length < 3) { indice(); return; }
-      pegarTexto('manual', '1', function () {
+      pegarTexto('manual', '1', function () { pegarTexto('exc', 'mapa', function () {
+        if (liso(i.value.trim()) !== q) return;
         l.textContent = ''; var n = 0;
-        Object.keys(D.indice.manual).forEach(function (cap) {
-          var h = '';
-          ((TEXTOS['manual|' + cap] || {}).b || []).forEach(function (b) {
+        Object.keys(D.indice.manual).map(function (c) { return ['manual', c]; }).concat(Object.keys(D.indice.exc).map(function (c) { return ['exc', c]; })).forEach(function (onde) {
+          var h = '', peca = onde[0], cap = onde[1];
+          ((TEXTOS[peca + '|' + cap] || {}).b || []).forEach(function (b) {
             if (b.t === 'h3') h = b.x;
             (b.t === 'tab' ? b.l.map(function (x) { return x.join(' · '); }) : [b.x]).forEach(function (x) {
-              if (n >= 25 || typeof x !== 'string' || liso(x).indexOf(q) < 0) return;
+              if (n >= 30 || typeof x !== 'string' || liso(x).indexOf(q) < 0) return;
               n++; x = x.replace(/\*\*/g, '');
-              var b2 = botao('', 'op', function () { abrirTexto('manual', cap, i.value.trim()); });
-              b2.appendChild(el('small', '', 'Cap. ' + cap + (h ? ' · ' + h : ''))); b2.appendChild(el('br'));
+              var b2 = botao('', 'op', function () { abrirTexto(peca, cap, i.value.trim()); });
+              b2.appendChild(el('small', '', (peca === 'exc' ? 'Exceções · ' + D.indice.exc[cap] : 'Cap. ' + cap) + (h ? ' · ' + h : ''))); b2.appendChild(el('br'));
               var p = liso(x).indexOf(q), ini = Math.max(0, p - 60); b2.appendChild(document.createTextNode((ini ? '…' : '') + x.slice(ini, p)));
               b2.appendChild(el('mark', '', x.slice(p, p + q.length))); b2.appendChild(document.createTextNode(x.slice(p + q.length, p + 130))); l.appendChild(b2);
             });
           });
         });
         if (!n) l.appendChild(el('p', 'sub', 'Nada com essa palavra. Tente outra.'));
-      });
+      }); });
     }
     var t = null; i.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 350); });
     indice(); if (palavra) { i.value = palavra; buscar(); }
@@ -861,7 +868,7 @@
     var r = raiz(true), w = D.boasVindas; titulo(r, w.t); w.p.forEach(function (p) { r.appendChild(rico('p', 'ap-p', p)); });
     if (D.midia.v01) tocador(r, 'v01', D.videos.v01, function () {});
     w.l.forEach(function (l, i) { r.appendChild(etapa(String(i + 1), l[0], l[1], '', null)); }); [].forEach.call(r.querySelectorAll('.et'), function (b) { b.disabled = false; b.style.cursor = 'default'; });
-    r.appendChild(el('div', 'bom', w.f)); r.appendChild(botao('Começar o dia 1', 'laranja', function () { registrar('inicio', 1); telaDia(D.dias[0]); }));
+    r.appendChild(rico('div', 'bom', w.f)); r.appendChild(botao('Começar o dia 1', 'laranja', function () { registrar('inicio', 1); telaDia(D.dias[0]); }));
   }
   function telaRelembre(voltar) {
     var l = devidos().slice(0, 6); if (!l.length) { voltar(); return; }
@@ -885,7 +892,7 @@
       passo(f.perg != null, 'perg', 'Responda', d.q.length + ' perguntas · 3 min', function () { rodada('Dia ' + d.n + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); });
       treinos();
       passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : 'A missão de hoje', function () { telaMissao(d, d.m, v); });
-      var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, '', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c; }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
+      var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, '', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c + (parteDo(d, c) ? ' (uma parte)' : ''); }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
     }
     if (d.prova) r.appendChild(etapa('?', 'A prova', E.provas.length ? 'Última nota: ' + E.provas[E.provas.length - 1].n + ' de 20' : '20 questões, sem consulta', '', function () { telaProva(v); }));
     if (d.av) {
@@ -898,6 +905,8 @@
       var pr = D.dias[d.n]; if (pr) r.appendChild(botao('Ir para o dia ' + pr.n + ': ' + pr.t, 'laranja', function () { telaDia(pr); }));
     }
   }
+  /** Titulos do capitulo que sao de hoje, ou nada (o capitulo inteiro). */
+  function parteDo(d, c) { return (D.partes[d.n] || {})[c] || null; }
   /** Terminou uma parte: volta ao dia (ou mostra que o dia acabou). */
   function depois(d) { telaDia(d); }
   function parabens(d) {
@@ -917,13 +926,16 @@
     if (D.midia[id]) tocador(r, id, 'Dia ' + d.n + ': ' + d.t, function () { marca('ouviu'); });
     r.appendChild(el('h2', 's', 'Prefere ler?'));
     (d.ler || []).forEach(function (m) { r.appendChild(botao(D.indice.trilha[m], 'op', function () { abrirTexto('trilha', String(m)); marca('leu'); })); });
-    if (!(d.ler || []).length) (D.leitura[d.n] || []).forEach(function (c) { r.appendChild(botao('Manual, cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c)); marca('leu'); })); });
+    if (!(d.ler || []).length) (D.leitura[d.n] || []).forEach(function (c) { r.appendChild(botao('Manual, cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c), '', parteDo(d, c)); marca('leu'); })); });
     var ok = botao('Já ouvi ou li. Continuar', 'laranja', function () { marca('ouviu'); v(); }), f0 = E.feito[d.n] || {}; ok.disabled = !(D.eu.aberto || f0.ouviu || f0.leu); r.appendChild(ok);
     if (ok.disabled) r.appendChild(el('p', 'sub', 'O botão abre quando você ouvir ou ler.'));
   }
   function telaLeitura(d, v) {
     var r = raiz(true); volta(r, 'Dia ' + d.n, v); titulo(r, 'Leia no Manual', 'Leia com uma OS ou uma venda da sua loja na mão: a regra fica mais fácil.');
-    D.leitura[d.n].forEach(function (c) { r.appendChild(botao('Cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c)); })); });
+    D.leitura[d.n].forEach(function (c) {
+      var so = parteDo(d, c); r.appendChild(botao('Cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c), '', so); }));
+      if (so) r.appendChild(el('p', 'sub', 'Só a parte de hoje: ' + so.filter(Boolean).map(function (x) { return x.split(':')[0].toLowerCase(); }).join('; ') + '.'));
+    });
     r.appendChild(botao('Já li', 'laranja', function () { registrar('leu', d.n, 'manual'); v(); }));
   }
 
@@ -1063,7 +1075,7 @@
         x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
       });
       if (!n) { l.appendChild(el('p', 'sub', 'Não achei aqui. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
-      var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui nem no Manual?')); fim.appendChild(rico('span', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
+      var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui, nem no Manual, nem no de Exceções?')); fim.appendChild(rico('span', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
     }
     i.addEventListener('input', lista); lista();
   }
@@ -1076,8 +1088,10 @@
     r.appendChild(o);
     function calc() {
       var a = numero(v.a.value), b = numero(v.b.value), c = numero(v.c.value), d = numero(v.d.value), e = numero(v.e.value); o.textContent = '';
-      if (isNaN(a) || isNaN(b) || !(c > 0) || !(d > 0)) return;
-      var f = a - b; if (f <= 0) { o.appendChild(el('div', 'bom', 'A meta do mês já foi batida.')); return; }
+      if (c === 0) { o.appendChild(el('div', 'cena', 'Acabou o mês? Faça a conta de amanhã com a meta do mês seguinte e com os dias de venda dele. Ela chega no último dia útil. Não chegou? Peça à supervisora.')); return; }
+      if (isNaN(a) || isNaN(b) || !(c > 0) || !(d >= 0)) return;
+      var f = a - b; if (f <= 0) { o.appendChild(el('div', 'bom', 'A meta do mês já foi batida. A meta do dia continua igual à última, até o mês acabar.')); return; }
+      if (d === 0) { o.appendChild(rico('div', 'cena', 'A loja, amanhã: **' + reais(Math.round(f / c)) + '**. Ninguém atende sozinha amanhã? Então não há como dividir por vendedora: acompanhe a meta da loja.')); return; }
       var cx = el('div', 'cx4'); [['Loja, amanhã', f / c], ['Cada vendedora', f / c / d]].concat(e > 0 ? [['Loja, até sábado', f / c * e]] : []).forEach(function (x) { var q = el('div', '', x[0]); q.appendChild(el('b', '', reais(Math.round(x[1])))); cx.appendChild(q); }); o.appendChild(cx);
       o.appendChild(rico('div', 'cena', 'Falta vender: ' + reais(a) + ' − ' + reais(b) + ' = **' + reais(f) + '**')); o.appendChild(rico('div', 'cena', 'Por dia: ' + reais(f) + ' ÷ ' + c + ' dias = **' + reais(Math.round(f / c)) + '**')); o.appendChild(rico('div', 'cena', 'Por vendedora: ' + reais(Math.round(f / c)) + ' ÷ ' + d + ' = **' + reais(Math.round(f / c / d)) + '**'));
     }
@@ -1085,11 +1099,13 @@
   function telaMais() {
     var r = raiz(); titulo(r, 'Mais');
     function item(t, s, f) { r.appendChild(etapa('', t, s, 'sem', f)); }
-    item('Manual da Gerente', 'As regras, com busca', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); });
+    item('Manual da Gerente', 'As regras, com busca por palavra', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); });
+    item('Manual de Exceções e Alçada', 'Os casos de cliente, em detalhe, e quem decide cada um', function () { folha('Manual de Exceções e Alçada', function (c) { c.appendChild(el('p', 'sub', 'Para procurar por palavra, use a busca do Manual da Gerente: ela acha aqui também.')); Object.keys(D.indice.exc).forEach(function (k) { c.appendChild(botao(D.indice.exc[k], 'op', function () { abrirTexto('exc', k); })); }); }); });
     item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
-    item('Folhas para imprimir', 'Cartão da reunião, pendências, conversas e combinados', function () { telaFolhas(); });
+    item('Folhas para imprimir', 'As da gerente, as do dia e a do cheque', function () { telaFolhas(); });
     item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
     item('Mão na massa', 'Medir, conferir no lensômetro e ajustar no rosto', function () { folha('Mão na massa', function (c) { Object.keys(D.indice.tecnica).forEach(function (k) { c.appendChild(botao(D.indice.tecnica[k], 'op', function () { abrirTexto('tecnica', k); })); }); }); });
+    item('Palavras do curso', 'O que quer dizer cada palavra: sangria, conversão, DNP…', function () { folha('Palavras do curso', desenharPalavras); });
     item('Para ouvir no caminho', 'As aulas em áudio', telaOuvir);
     item('Vídeos', 'Todos, num lugar só', telaVideos);
     item('Simulador', 'Refaça qualquer treino', telaSimulador);
@@ -1097,19 +1113,33 @@
     if (D.eu.rede) item('Painel', 'Quem está no curso, notas e convites', telaPainel);
     r.appendChild(botao('Ir para o app de treino', 'leve', voltarAoApp)); r.appendChild(botao('Não sou eu', 'leve', naoSouEu));
   }
+  function desenharPalavras(c) {
+    var i = el('input', 'cx'); i.placeholder = 'Escreva a palavra'; i.setAttribute('aria-label', 'Procurar palavra'); c.appendChild(i); var l = el('div'); c.appendChild(l);
+    function lista() {
+      l.textContent = ''; var q = liso(i.value.trim()), x = D.palavras.filter(function (p) { return !q || liso(p[0] + ' ' + p[1]).indexOf(q) > -1; });
+      x.forEach(function (p) { l.appendChild(rico('div', 'ap-li', '**' + p[0] + '.** ' + p[1])); });
+      if (!x.length) l.appendChild(el('p', 'sub', 'Não está aqui. Procure no Manual da Gerente.'));
+    }
+    i.addEventListener('input', lista); lista();
+  }
   function telaFolhas(v, rot) {
     var r = raiz(); volta(r, rot || 'Mais', v || telaMais); titulo(r, 'Folhas para imprimir');
     [['Cartão da reunião', 'Imprima uma vez, plastifique e use todo dia.'], ['O mês da gerente', 'As tarefas da semana e do mês, para marcar.'], ['Pendências', 'Tudo o que ficou para depois, com dono e data.'], ['Conversas e combinados', 'Uma folha para cada pessoa da equipe. Fica trancada com você.'], ['Lente de contato', 'Os passos para ensinar o cliente a pôr, tirar e limpar.']].forEach(function (x) { r.appendChild(rico('div', 'ap-li', '**' + x[0] + '.** ' + x[1])); });
-    r.appendChild(el('p', 'sub', 'As folhas do dia (Abertura, Durante o Dia, Fechamento e Resultado do Dia) já ficam no balcão da loja.'));
-    var g = el('div'); r.appendChild(g); r.appendChild(el('p', 'sub', 'Para imprimir, o mais fácil é abrir o app no computador da loja, com o seu código.'));
-    function carregar() {
-      g.textContent = ''; g.appendChild(el('p', 'sub', 'Preparando as folhas…'));
-      pegarMidia('p_folhas', 'Preparando as folhas…', function (u, e) {
-        g.textContent = ''; if (!u) { g.appendChild(el('div', 'aviso', msgErro(e))); g.appendChild(botao('Tentar de novo', '', carregar)); return; }
-        var a = el('a', 'bt laranja', 'Abrir as cinco folhas'); a.href = u; a.download = 'Folhas-da-Gerente.pdf'; a.target = '_blank'; a.rel = 'noopener'; g.appendChild(a);
-      });
+    arquivo('p_folhas', 'Abrir as cinco folhas', 'Folhas-da-Gerente.pdf', 'laranja');
+    r.appendChild(el('h2', 's', 'As folhas do balcão')); r.appendChild(el('p', 'sub', 'A loja já usa. Abertura, Durante o Dia, Fechamento e Resultado do Dia: duas páginas, frente e verso, uma vez por dia. A do cheque fica colada perto da gaveta.'));
+    arquivo('p_dia', 'Abrir as folhas do dia', 'Folhas-do-Dia.pdf', ''); arquivo('p_cheque', 'Abrir Cheque? Confira os 5 pontos', 'Cheque-5-pontos.pdf', '');
+    r.appendChild(el('p', 'sub', 'A loja que usa o envelope com QR tem mais uma, a Fechamento de Caixa. Não achou a sua? Fale com a analista financeira.'));
+    r.appendChild(el('p', 'sub', 'Para imprimir, o mais fácil é abrir o app no computador da loja, com o seu código.'));
+    function arquivo(id, t, nome, cor) {
+      var g = el('div'); r.appendChild(g);
+      (function carregar() {
+        g.textContent = ''; g.appendChild(el('p', 'sub', 'Preparando as folhas…'));
+        pegarMidia(id, 'Preparando as folhas…', function (u, e) {
+          g.textContent = ''; if (!u) { g.appendChild(el('div', 'aviso', msgErro(e))); g.appendChild(botao('Tentar de novo', '', carregar)); return; }
+          var a = el('a', 'bt ' + cor, t); a.href = u; a.download = nome; a.target = '_blank'; a.rel = 'noopener'; g.appendChild(a);
+        });
+      })();
     }
-    carregar();
   }
   function telaOuvir() {
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Para ouvir no caminho');
