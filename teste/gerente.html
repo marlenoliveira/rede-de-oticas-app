@@ -131,6 +131,7 @@
   .et.ok .b { background: var(--verde); border-color: var(--verde); color: #fff; }
   .et.vez { border-color: var(--laranja); background: #FFF9F2; }
   .et.vez .b { border-color: var(--laranja); color: var(--laranja); }
+  .et.sem .b { display: none; }
   .et .tx { flex: 1; } .et b { display: block; font-size: 18px; font-weight: 800; } .et small { color: var(--cinza); font-size: 15px; }
   .et .s { color: var(--cinza); font-size: 22px; }
   .volta { width: auto; min-height: 44px; padding: 6px 12px 6px 0; margin: 4px 0 0; background: none; border: 0; color: var(--azul); font-size: 17px; }
@@ -858,14 +859,14 @@
     });
   }
   function telaDia(d) {
-    ABA = 'curso'; var r = raiz(), f = E.feito[d.n] || {}, v = function () { telaDia(d); }, vez = falta(d)[0], n = 0;
+    ABA = 'curso'; var r = raiz(), f = E.feito[d.n] || {}, v = function () { telaDia(d); }, vez = d.v && D.midia[d.v] && !f.viu && !f.ouviu && !f.leu ? 'viu' : falta(d)[0], n = 0;
     volta(r, 'Curso', telaCurso); r.appendChild(el('span', 'selo', 'Dia ' + d.n + ' de ' + D.dias.length)); titulo(r, d.t, d.o);
     function passo(ok, qual, t, sub, acao) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, sub, ok ? 'ok' : vez === qual ? 'vez' : '', acao)); }
     if (d.cond) {
       passo(f.meudia != null, 'meudia', 'Conduza pelo Meu dia', ['Só os horários', 'Só os nomes', 'O que fazer', 'O que fazer e como fica certo', 'Com todas as dicas'][d.dicas], function () { ABA = 'meudia'; telaMeuDia(d); });
       passo(f.missao, 'missao', D.conduzir.t, 'No fim do dia, com quem acompanha', function () { telaMissao(d, D.conduzir, v); });
     } else {
-      if (d.v && D.midia[d.v]) passo(f.viu, '', 'Veja: ' + D.videos[d.v], 'Vídeo', function () { telaVideo(d, v); });
+      if (d.v && D.midia[d.v]) passo(f.viu, 'viu', 'Veja: ' + D.videos[d.v], 'Vídeo', function () { telaVideo(d, v); });
       passo(f.ouviu || f.leu, 'aula', 'Ouça a aula', '4 minutos, ou leia', function () { telaAula(d, v); });
       passo(f.perg != null, 'perg', 'Responda', d.q.length + ' perguntas · 3 min', function () { rodada('Dia ' + d.n + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); });
       d.tr.forEach(function (id) { var t = treino(id); passo(E.treinos[id] != null, id, 'Treine: ' + t.nome, E.treinos[id] != null ? 'Sua melhor: ' + E.treinos[id] + '%' : t.sobre, function () { telaTreino(t, v, function (nota, res) { registrar('treino', d.n, id, nota, res); }); }); });
@@ -1039,7 +1040,7 @@
   }
   function telaMais() {
     var r = raiz(); titulo(r, 'Mais');
-    function item(t, s, f) { r.appendChild(etapa('•', t, s, '', f)); }
+    function item(t, s, f) { r.appendChild(etapa('', t, s, 'sem', f)); }
     item('Manual da Gerente', 'As regras, com busca', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); });
     item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
     item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
