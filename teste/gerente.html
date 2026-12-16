@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>TESTE · Curso da Gerente</title>
@@ -116,7 +116,7 @@
   .relogio.pouco { color: var(--vermelho); }
   .grande { font-size: 40px; font-weight: 800; color: var(--azul); margin: 6px 0; }
   /* Aguarde (o servidor do Google leva alguns segundos) */
-  #aguarde { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--azul); color: #fff;
+  #aguarde, .recado { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--azul); color: #fff;
     font-weight: 800; padding: 12px 20px; border-radius: 999px; font-size: 17px; box-shadow: 0 4px 16px rgba(0,0,0,.2); z-index: 9; }
   .oculto { display: none !important; }
   /* ---- Curso da Gerente ---- */
@@ -126,7 +126,7 @@
   #abas button { flex: 1; min-height: 60px; border: 0; background: none; color: var(--cinza); font-size: 13px; font-weight: 700; margin: 0; padding: 6px 0; border-radius: 0; }
   #abas button.on { color: var(--azul); box-shadow: inset 0 3px 0 var(--laranja); }
   #abas svg { display: block; margin: 0 auto 3px; width: 24px; height: 24px; }
-  #aguarde { bottom: calc(76px + env(safe-area-inset-bottom)); white-space: nowrap; }
+  #aguarde, .recado { bottom: calc(76px + env(safe-area-inset-bottom)); white-space: nowrap; }
   .et { display: flex; gap: 12px; align-items: center; text-align: left; background: #fff; color: var(--tinta); border: 2px solid var(--linha); padding: 12px; font-weight: 400; min-height: 64px; line-height: 1.3; }
   .et .b { flex: 0 0 36px; height: 36px; border-radius: 18px; border: 3px solid var(--linha); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--cinza); box-sizing: border-box; }
   .et.ok .b { background: var(--verde); border-color: var(--verde); color: #fff; }
@@ -155,7 +155,11 @@
   textarea.cx { min-height: 92px; }
   .par { display: flex; gap: 10px; } .par button { margin: 4px 0; }
   .tela { overflow: auto; border: 2px solid var(--linha); border-radius: 12px; margin: 10px 0; -webkit-overflow-scrolling: touch; max-height: 62vh; }
-  .tela .q0 { position: relative; overflow: hidden; } .tela img { display: block; width: 100%; cursor: pointer; }
+  .tela .q0 { position: relative; overflow: hidden; min-width: 900px; } .tela img { display: block; width: 100%; cursor: pointer; }
+  @media (min-width: 700px) {
+    .tela { position: relative; left: 50%; transform: translateX(-50%); max-height: none; width: calc(100vw - 40px); width: min(100vw - 40px, max(860px, min(1100px, (100vh - 150px) * 1.878))); }
+    .tela .q0 { min-width: 0; } .so-cel { display: none; }
+  }
   .tela .alvo { position: absolute; border: 4px solid var(--laranja); border-radius: 8px; box-shadow: 0 0 0 3px rgba(255,255,255,.8); pointer-events: none; }
   .item { border-top: 1px solid var(--linha); padding: 10px 0; display: flex; gap: 12px; align-items: flex-start; }
   .item input { width: 28px; height: 28px; flex: 0 0 auto; margin-top: 2px; } .item .h { font-weight: 800; color: var(--laranja); }
@@ -167,7 +171,8 @@
   .folha .topo { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--linha); padding: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 2; }
   .folha .topo button { width: auto; min-height: 44px; margin: 0; padding: 6px 16px; }
   .seg { position: fixed; top: 8px; right: 8px; z-index: 7; background: var(--amarelo); color: var(--azul); font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 14px; }
-  video { width: 100%; border-radius: 12px; background: #000; display: block; margin: 8px 0; }
+  /* O video e em pe: sem limite de altura, no tablet deitado e no notebook ele passava da tela. */
+  video { display: block; width: auto; max-width: 100%; max-height: 82vh; max-height: max(280px, calc(100vh - 170px)); margin: 8px auto; border-radius: 12px; background: #000; }
   mark { background: #FFE9A8; }
   .selo { display: inline-block; font-size: 14px; font-weight: 800; border-radius: 10px; padding: 2px 10px; background: #EEF3FA; color: var(--azul); }
   .selo.v { background: #E8F6EE; color: #146C3E; } .selo.r { background: #FBECEA; color: var(--vermelho); }
@@ -347,7 +352,7 @@
   // ---------------------------------------------------------------- tela e servidor
   var CODIGO = guardado('rdoteste_codigo'), D = null, E = null, ABA = 'curso', relogioId = null, pendentes = 0, VEZ = 0;
   function raiz(semAbas) {
-    VEZ++; telaAcesa(false); soltarAudio(); if (relogioId) { clearInterval(relogioId); relogioId = null; }
+    VEZ++; VOLTA = null; telaAcesa(false); soltarAudio(); if (relogioId) { clearInterval(relogioId); relogioId = null; }
     var r = document.getElementById('raiz'); r.textContent = '';
     desenharAbas(!semAbas); window.scrollTo(0, 0);
     return r;
@@ -466,6 +471,24 @@
     if (!s) { s = el('div', 'seg', 'Sem internet: guardado no aparelho'); s.id = 'fila'; document.body.appendChild(s); }
   }
 
+  // ---------------------------------------------------------------- o "voltar" do aparelho (Android, tablet, navegador)
+  // Faz o mesmo que a seta da tela, em vez de fechar o curso. Cada toque deixa ate 6 passos de reserva no historico: o Chrome
+  // so respeita os que nasceram de um toque. Na primeira tela, avisa, e o segundo "voltar" sai.
+  var VOLTA = null, RESERVA = 6, GUARDADOS = (history.state && history.state.curso) || 0, SAINDO = false;
+  try { history.scrollRestoration = 'manual'; } catch (x) {}
+  document.addEventListener('click', function () { try { while (GUARDADOS < RESERVA) { history.pushState({ curso: GUARDADOS + 1 }, ''); GUARDADOS++; } } catch (x) {} }, true);
+  window.addEventListener('popstate', function (ev) {
+    var p = (ev.state && ev.state.curso) || 0, frente = p > GUARDADOS; GUARDADOS = p;
+    if (SAINDO) { SAINDO = false; return; }
+    if (frente) return;
+    var f = document.querySelectorAll('.folha');
+    if (f.length) { f[f.length - 1].parentNode.removeChild(f[f.length - 1]); return; }
+    if (VOLTA) { VOLTA(); return; }
+    if (D && (E.inicio || D.eu.rede) && (ABA !== 'curso' || document.getElementById('abas').className === 'oculto')) { ABA = 'curso'; telaCurso(); return; }
+    recado('Toque em voltar de novo para sair.'); if (GUARDADOS) { SAINDO = true; history.go(-GUARDADOS); }
+  });
+  function recado(x) { var a = el('div', 'recado', x); document.body.appendChild(a); setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 2500); }
+
   // ---------------------------------------------------------------- abas
   var ICONES = {
     curso: 'M12 4 2 9l10 5 10-5-10-5zM6 12v4c0 1.5 3 3 6 3s6-1.500 6-3v-4', meudia: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 14l2.500 2.500L16 12',
@@ -486,7 +509,7 @@
     n.appendChild(c);
   }
   function abrirAba() { ({ curso: telaCurso, meudia: telaMeuDia, agora: telaAgora, meta: telaMeta, mais: telaMais })[ABA](); }
-  function volta(r, texto, acao) { r.appendChild(botao('← ' + texto, 'volta', acao)); }
+  function volta(r, texto, acao) { VOLTA = acao; r.appendChild(botao('← ' + texto, 'volta', acao)); }
   function titulo(r, t, sub) { r.appendChild(el('h1', '', t)); if (sub) r.appendChild(rico('p', 'sub', sub)); }
 
   /** Folha por cima da tela: consulta sem perder o que esta fazendo. */
@@ -748,13 +771,13 @@
       })); r.appendChild(dep);
     },
     tela: function (r, s, cont) {
-      r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Toque no lugar certo. No celular, arraste a tela para o lado e para baixo.'));
+      r.appendChild(rico('div', 'perg', s.p)); var dica = el('p', 'sub', 'Toque no lugar certo.'); dica.appendChild(el('span', 'so-cel', ' Arraste a tela para o lado e para baixo.')); r.appendChild(dica);
       var cx = el('div', 'tela'), q = el('div', 'q0'), v = el('div'), erros = 0, pronto = false, topo = s.topo || 0; cx.appendChild(q); r.appendChild(cx); r.appendChild(v);
-      q.style.minWidth = '900px'; q.appendChild(el('p', 'sub', 'Abrindo a tela do sistema…'));
+      q.appendChild(el('p', 'sub', 'Abrindo a tela do sistema…'));
       pegarMidia('t_' + s.img, 'Abrindo a tela…', function (u, e) {
         q.textContent = ''; if (!u) { telaErro(v, msgErro(e), function () { cont(null); }, 'Pular esta'); return; }
         var im = el('img'); im.alt = 'Tela do sistema, com dados de mentira'; im.src = u; q.appendChild(im);
-        im.addEventListener('load', function () { if (topo) im.style.marginTop = -(topo * im.clientWidth / 1512) + 'px'; });
+        if (topo) im.style.marginTop = -(topo / 1512 * 100) + '%';   // em porcentagem: acompanha quem gira o aparelho
         im.addEventListener('click', function (ev) {
           if (pronto) return;
           var b = im.getBoundingClientRect(), x = (ev.clientX - b.left) * 1512 / b.width, y = (ev.clientY - b.top) * 805 / b.height;
@@ -767,7 +790,8 @@
         });
         function marca() {
           if (q.querySelector('.alvo')) return;
-          var a = el('div', 'alvo'), k = im.clientWidth / 1512; a.style.left = s.z[0] * k + 'px'; a.style.top = (s.z[1] - topo) * k + 'px'; a.style.width = (s.z[2] - s.z[0]) * k + 'px'; a.style.height = (s.z[3] - s.z[1]) * k + 'px'; q.appendChild(a);
+          var a = el('div', 'alvo'), k = im.clientWidth / 1512, alt = 805 - topo;
+          a.style.left = s.z[0] / 15.12 + '%'; a.style.width = (s.z[2] - s.z[0]) / 15.12 + '%'; a.style.top = (s.z[1] - topo) / alt * 100 + '%'; a.style.height = (s.z[3] - s.z[1]) / alt * 100 + '%'; q.appendChild(a);
           cx.scrollTo({ left: Math.max(0, s.z[0] * k - 80), top: Math.max(0, (s.z[1] - topo) * k - 80), behavior: 'smooth' });
         }
       });
@@ -964,6 +988,17 @@
     r.appendChild(botao('Já li', 'laranja', function () { registrar('leu', d.n, 'manual'); v(); }));
   }
 
+  // ---------------------------------------------------------------- rascunho
+  // Se o tablet desligar (ou ela sair) no meio da prova ou da missao, o que ja respondeu volta. Fica no aparelho, por pessoa,
+  // some ao terminar e depois de 3 dias. O campo que "fica so aqui" nao vai para a memoria do aparelho: so vale enquanto o curso esta aberto.
+  var RASC = {};
+  function nomeRasc(k) { return NOMEFILA.replace('_fila_', '_rasc_') + '_' + k; }
+  function rascunho(k) {
+    if (RASC[k]) return RASC[k];
+    try { var x = JSON.parse(guardado(nomeRasc(k)) || 'null'); return x && Date.now() - x.q < 3 * 86400000 ? x.v : null; } catch (e) { return null; }
+  }
+  function rascunhar(k, v, noAparelho) { RASC[k] = v; guardar(nomeRasc(k), v ? JSON.stringify({ q: Date.now(), v: noAparelho || v }) : ''); }
+
   // ---------------------------------------------------------------- missao
   function diasAte(x) { var p = String(x || '').split('-'); return p.length === 3 ? Math.round((Date.UTC(p[0], p[1] - 1, p[2])) / 86400000) - diaDe(Date.now()) : NaN; }
   /** Confere o que ela digitou. Devolve [1|0, nome da frase]. As frases vem do servidor (D.msg). */
@@ -1015,6 +1050,7 @@
     if (/Folhas para imprimir/.test(m.p.join(' '))) r.appendChild(botao('Abrir as folhas para imprimir', 'leve', function () { telaFolhas(function () { telaMissao(d, m, v, semana); }, 'Missão'); }));
     if (m.abre) r.appendChild(botao('Abrir o Meu dia', 'leve', function () { ABA = 'meudia'; telaMeuDia(); }));
     r.appendChild(el('h2', 's', 'Quando terminar, escreva aqui'));
+    var kr = (semana ? 's' + d : 'm' + d.n), rs = rascunho(kr) || {};
     var cs = m.c.map(function (c) {
       var id = 'm_' + c.id, l = el('label', 'cp', c.r), i; l.htmlFor = id; r.appendChild(l);
       if (c.t === 'x') i = el('textarea', 'cx');
@@ -1023,8 +1059,11 @@
       i.id = id; if (c.t === 'x') i.maxLength = 600; r.appendChild(i);
       if (c.g === 0) l.appendChild(el('small', 'sub', ' · fica só aqui'));
       if (c.id === 'feitos') i.value = Object.keys(marcasHoje()).length || '';
+      if (rs[c.id]) i.value = rs[c.id];
+      ['input', 'change'].forEach(function (ev) { i.addEventListener(ev, anota); });
       return { c: c, i: i };
     });
+    function anota() { var a = {}, p = {}; cs.forEach(function (x) { if (!x.i.value) return; a[x.c.id] = x.i.value; if (x.c.g !== 0) p[x.c.id] = x.i.value; }); rascunhar(kr, a, p); }
     var res = el('div'), vezes = 0;
     var b = botao('Conferir', 'laranja', function () {
       var val = {}, guardaX = {}, vazio = null;
@@ -1038,7 +1077,7 @@
       var q = (CONFERE[m.conf] || CONFERE.texto)(val), ok = q[0]; vezes++;
       res.appendChild(caixaRes(ok, ok ? 'Conferido.' : 'Olhe de novo.', D.msg[q[1]]));
       if (!ok && REFAZ[m.conf] && vezes < 3) { res.appendChild(el('p', 'sub', 'Corrija e confira outra vez.')); return; }
-      b.disabled = true;
+      b.disabled = true; rascunhar(kr, null);
       if (semana) registrar('semana', d, '', ok, guardaX); else registrar('missao', d.n, m.conf, ok, guardaX);
       res.appendChild(botao('Continuar', 'laranja', v)); res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
@@ -1186,19 +1225,22 @@
   function telaProva(v) {
     var r = raiz(true); volta(r, 'Voltar', v); titulo(r, 'A prova', '20 questões. Passa com 14. Sem consulta: são decisões do balcão, quando não dá tempo de abrir o Manual.'); E.provas.forEach(function (p) { r.appendChild(el('div', p.n >= 14 ? 'bom' : 'aviso', 'Versão ' + p.v + ': ' + p.n + ' de 20')); });
     var fe = provaFechada(); if (fe) r.appendChild(el('div', 'aviso', E.provas.length ? 'A Versão B abre quando a supervisora liberar. Antes, converse com ela sobre os pontos que você errou.' : ERROS.prova_fechada));
-    r.appendChild(botao(fe ? 'Ela já liberou? Começar a prova' : 'Começar a prova', fe ? 'leve' : 'laranja', function () { chamar('gerenteProva', null, function (p) { if (!p.ok) { telaErro(r, fe && p.erro === 'prova_fechada' ? 'Ela ainda não liberou. Fale com ela: é no Painel, no seu nome.' : msgErro(p), v, 'Voltar'); return; } fazerProva(p, v); }); }));
+    var meio = rascunho('prova'); if (meio && !fe) r.appendChild(el('div', 'bom', 'Você parou na questão ' + (meio.i + 1) + '. As respostas estão guardadas.'));
+    r.appendChild(botao(fe ? 'Ela já liberou? Começar a prova' : meio ? 'Continuar a prova' : 'Começar a prova', fe ? 'leve' : 'laranja', function () { chamar('gerenteProva', null, function (p) { if (!p.ok) { telaErro(r, fe && p.erro === 'prova_fechada' ? 'Ela ainda não liberou. Fale com ela: é no Painel, no seu nome.' : msgErro(p), v, 'Voltar'); return; } fazerProva(p, v); }); }));
   }
   function fazerProva(p, v) {
-    var qs = p.q.map(function (q) { return { q: q, o: misturar([0, 1, 2, 3]) }; }), R = {}, i = 0, ini = Date.now();
+    var qs = p.q.map(function (q) { return { q: q, o: misturar([0, 1, 2, 3]) }; }), R = {}, i = 0, ini = Date.now(), rs = rascunho('prova');
+    if (rs && rs.v === p.v) { R = rs.r; i = Math.min(rs.i, qs.length - 1); ini -= rs.t; }
     function mostra() {
-      var r = raiz(true), x = qs[i]; r.appendChild(el('p', 'sub', 'Questão ' + (i + 1) + ' de ' + qs.length)); barrinha(r, Object.keys(R).length, qs.length); r.appendChild(rico('div', 'perg', x.q.e));
-      x.o.forEach(function (o) { var b = botao(x.q.a[o], 'op' + (R[x.q.id] === o ? ' on' : ''), function () { R[x.q.id] = o; [].forEach.call(r.querySelectorAll('.op'), function (y) { y.className = 'op'; }); b.className = 'op on'; }); r.appendChild(b); });
+      rascunhar('prova', { v: p.v, r: R, i: i, t: Date.now() - ini });
+      var r = raiz(true), x = qs[i]; VOLTA = function () { if (i) i--; mostra(); }; r.appendChild(el('p', 'sub', 'Questão ' + (i + 1) + ' de ' + qs.length)); barrinha(r, Object.keys(R).length, qs.length); r.appendChild(rico('div', 'perg', x.q.e));
+      x.o.forEach(function (o) { var b = botao(x.q.a[o], 'op' + (R[x.q.id] === o ? ' on' : ''), function () { R[x.q.id] = o; rascunhar('prova', { v: p.v, r: R, i: i, t: Date.now() - ini }); [].forEach.call(r.querySelectorAll('.op'), function (y) { y.className = 'op'; }); b.className = 'op on'; }); r.appendChild(b); });
       var c = el('div', 'par'); if (i) c.appendChild(botao('← Anterior', 'leve', function () { i--; mostra(); })); if (i < qs.length - 1) c.appendChild(botao('Próxima →', '', function () { i++; mostra(); })); r.appendChild(c);
       if (i === qs.length - 1) r.appendChild(botao('Entregar a prova', 'laranja', function () {
         var falta2 = qs.filter(function (y) { return R[y.q.id] == null; }); if (falta2.length) { i = qs.indexOf(falta2[0]); mostra(); return; }
         chamar('gerenteCorrigir', { v: p.v, r: R, min: Math.round((Date.now() - ini) / 60000) }, function (c2) {
           if (!c2.ok) { r.appendChild(el('div', 'erro', msgErro(c2))); return; }
-          aplicar([Date.now(), 'prova', 17, c2.v, c2.acertos, null]); var z = raiz(true); titulo(z, c2.passou ? 'Você passou' : 'Ainda não'); z.appendChild(el('div', 'grande', c2.acertos + ' de ' + c2.total));
+          rascunhar('prova', null); aplicar([Date.now(), 'prova', 17, c2.v, c2.acertos, null]); var z = raiz(true); titulo(z, c2.passou ? 'Você passou' : 'Ainda não'); z.appendChild(el('div', 'grande', c2.acertos + ' de ' + c2.total));
           if (c2.revisar.length) { z.appendChild(el('h2', 's', 'Releia estes pontos')); c2.revisar.forEach(function (o) { var l = el('div', 'ap-li', '• ' + o + '  '); l.appendChild(linksManual((o.match(/Cap\.[^—]*/g) || []).join(' '))); z.appendChild(l); }); }
           if (!c2.passou) z.appendChild(el('div', 'aviso', c2.v === 'A' ? 'Releia e converse com a supervisora. Depois, ela libera a Versão B.' : 'A supervisora combina com você o que treinar.')); z.appendChild(botao('Continuar', 'laranja', v));
         });
@@ -1260,7 +1302,7 @@
     chamar('gerenteInicio', null, function (d) {
       if (d.ok || d.erro === 'nao_convidada') guardar('rdoteste_codigo', CODIGO);
       if (!d.ok) { telaErro(raiz(true), msgErro(d), d.erro === 'nao_convidada' ? voltarAoApp : carregar, d.erro === 'nao_convidada' ? 'Voltar ao app' : ''); return; }
-      D = d; E = estadoVazio(); D.ev.forEach(aplicar);
+      D = d; E = estadoVazio(); RASC = {}; D.ev.forEach(aplicar);
       NOMEFILA = 'rdoteste_ger_fila_' + liso(D.eu.loja + D.eu.nome).replace(/[^a-z0-9]/g, '');
       try { FILA = JSON.parse(guardado(NOMEFILA) || '[]'); } catch (e) { FILA = []; }
       FILA.forEach(function (e) { aplicar([e.q, e.t, e.d, e.k, e.n, e.x]); }); enviar();
