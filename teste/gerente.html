@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>TESTE · Curso da Gerente</title>
+<link rel="apple-touch-icon" sizes="180x180" href="https://marlenoliveira.github.io/rede-de-oticas-app/icones/casa-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://marlenoliveira.github.io/rede-de-oticas-app/icones/casa-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://marlenoliveira.github.io/rede-de-oticas-app/icones/casa-32.png">
+<!--
+  CURSO DA GERENTE (15/12/2026). So na VERSAO DE TESTE: montar-teste.js leva esta pagina; montar-site.js (lojas) nao.
+  Pagina solta, no molde da trilha.html: so desenha. Aulas, perguntas, treinos, textos, audio e video descem do
+  servidor depois do codigo validado (src/Gerente.gs). Aqui nao mora regra de manual. Texto do servidor entra como
+  texto, nunca como marcacao. O que a pessoa faz vira uma linha na planilha; sem internet, fica na fila do aparelho.
+-->
+<style>
+  :root { --azul: #02306E; --laranja: #E06E0A; --verde: #1E9E5A; --vermelho: #C0392B; --amarelo: #E8B027;
+    --tinta: #1B2430; --cinza: #5F6772; --linha: #DDE1E6; }
+  html { background: #fff; }
+  body { margin: 0 auto; max-width: 640px; padding: 12px 16px 96px; color: var(--tinta); background: #fff;
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 0; color: var(--azul); font-weight: 800; }
+  .sub { color: var(--cinza); font-size: 16px; margin: 4px 0 0; }
+  a { color: var(--azul); font-weight: 800; }
+  button { font: inherit; font-weight: 800; min-height: 56px; padding: 12px 18px; border-radius: 14px;
+    border: 2px solid var(--azul); background: var(--azul); color: #fff; width: 100%; margin: 8px 0; }
+  button.leve { background: #fff; color: var(--azul); }
+  button.laranja { background: var(--laranja); border-color: var(--laranja); }
+  button.verde { background: var(--verde); border-color: var(--verde); }
+  button:disabled { opacity: .5; }
+  a.botao { display: block; text-align: center; text-decoration: none; font-weight: 800; min-height: 56px; box-sizing: border-box;
+    padding: 14px 18px; border-radius: 14px; border: 2px solid var(--azul); color: var(--azul); background: #fff; margin: 8px 0; }
+  /* Barra de cima: de quem e esta tela */
+  .quem { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 16px; color: var(--cinza);
+    border-bottom: 1px solid var(--linha); padding-bottom: 8px; }
+  .quem b { color: var(--tinta); }
+  .quem button { width: auto; min-height: 40px; padding: 6px 12px; margin: 0; font-size: 15px; background: #fff; color: var(--azul); white-space: nowrap; flex: none; }
+  /* Progresso */
+  .barra { height: 14px; background: #EDEFF2; border-radius: 8px; overflow: hidden; margin: 8px 0 2px; }
+  .barra i { display: block; height: 100%; background: var(--verde); border-radius: 8px; }
+  /* O cartao do que fazer agora */
+  .agora { border: 3px solid var(--laranja); border-radius: 18px; padding: 16px; margin: 16px 0; background: #FFF9F2; }
+  .agora .rot { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--laranja); }
+  .agora .tit { font-size: 23px; font-weight: 800; line-height: 1.25; margin: 6px 0; }
+  .agora.espera { border-color: var(--amarelo); background: #FFFBEA; }
+  .agora.espera .rot { color: #8A6400; }
+  .agora.fim { border-color: var(--verde); background: #EEF9F2; }
+  .agora.fim .rot { color: var(--verde); }
+  /* Caminho todo */
+  details { border: 2px solid var(--linha); border-radius: 14px; padding: 4px 14px; margin: 16px 0; }
+  summary { font-weight: 800; color: var(--azul); padding: 12px 0; cursor: pointer; }
+  .passo { border-top: 1px solid var(--linha); padding: 10px 0; }
+  .passo .t { font-weight: 800; }
+  .passo.fechado { color: var(--cinza); }
+  .aula { display: block; width: 100%; text-align: left; background: #fff; color: var(--tinta); border: 0;
+    border-radius: 0; padding: 8px 0 8px 14px; min-height: 0; margin: 0; font-weight: 400; }
+  .aula b { font-weight: 700; }
+  .aula .e { display: block; font-size: 15px; color: var(--cinza); }
+  .rot.rever { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--azul); margin: 18px 0 4px; }
+  .rever-lista { border: 2px solid var(--linha); border-radius: 14px; padding: 4px 6px; }
+  .rever-lista .aula { border-bottom: 1px solid var(--linha); text-decoration: none; }
+  .rever-lista .aula:last-child { border-bottom: 0; }
+  a.aula { display: block; color: var(--tinta); font-weight: 700; padding: 10px 0 10px 14px; }
+  /* Video e apostila dentro do app */
+  .video { position: relative; width: 100%; padding-top: 56.25%; margin: 10px 0; border-radius: 12px; overflow: hidden; background: #000; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .ap { margin-top: 8px; }
+  .audio-drive { width: 100%; height: 150px; margin: 8px 0; border-radius: 12px; overflow: hidden; background: #2A2B2E; }
+  .audio-drive iframe { width: 100%; height: 100%; border: 0; }
+  button.audio-denovo { min-height: 44px; padding: 8px 14px; font-size: 16px; border-width: 1px; }
+  audio.audio-proprio { display: block; width: 100%; margin: 8px 0; }
+  .ap-h2 { font-size: 22px; color: var(--azul); margin: 22px 0 6px; line-height: 1.25; }
+  .ap-h3 { font-size: 19px; color: var(--azul); margin: 18px 0 4px; }
+  .ap-parte { font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--laranja); margin: 18px 0 4px; }
+  .ap-p { margin: 8px 0; }
+  .ap-li { margin: 6px 0 6px 6px; }
+  .ap-quadro { border-left: 6px solid var(--azul); background: #EEF3FA; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  .ap-tab { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+  /* A tabela cabe na tela do celular: colunas iguais e texto quebrando (20/11/2026: a 375 px a 3a coluna saia cortada, sem sinal de que rolava). */
+  .ap-tab table { border-collapse: collapse; font-size: 16px; width: 100%; table-layout: fixed; overflow-wrap: anywhere; word-break: break-word; }
+  @media (max-width: 400px) { .ap-tab table { font-size: 14px; } .ap-tab th, .ap-tab td { padding: 6px; } }
+  .ap-tab th, .ap-tab td { border: 1px solid var(--linha); padding: 8px; text-align: left; vertical-align: top; }
+  .ap-tab th { background: #F3F5F8; }
+  .ap-fig { margin: 14px 0; }
+  .ap-fig-t { font-size: 14px; font-weight: 800; color: var(--cinza); margin-bottom: 6px; }
+  .ap-leg { font-size: 15px; color: var(--cinza); margin: 2px 0 10px; }
+  .ap-cap { font-size: 15px; color: var(--cinza); margin-top: 6px; }
+  img.figura { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 6px 0; }
+  img.figura.carregando { min-height: 120px; background: #EDEFF2; }
+  img.figura.falhou { min-height: 40px; background: #FBECEA; }
+  /* Mensagens */
+  .aviso { border-left: 8px solid var(--amarelo); background: #FFF6DC; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .erro { border-left: 8px solid var(--vermelho); background: #FBECEA; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .bom { border-left: 8px solid var(--verde); background: #E8F6EE; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  /* Aula */
+  .etapa { border: 2px solid var(--linha); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .etapa .n { display: inline-flex; width: 32px; height: 32px; border-radius: 16px; background: var(--azul); color: #fff;
+    font-weight: 800; align-items: center; justify-content: center; margin-right: 8px; font-size: 17px; }
+  .etapa .t { font-weight: 800; font-size: 20px; }
+  .q { border-top: 2px solid var(--linha); padding: 12px 0 4px; }
+  .q .en { font-weight: 800; margin: 0 0 8px; }
+  .q .ins { font-size: 15px; color: var(--cinza); margin: 0 0 6px; }
+  .alt { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--linha); border-radius: 12px;
+    padding: 12px; margin: 8px 0; cursor: pointer; }
+  .alt input { width: 24px; height: 24px; margin-top: 2px; flex: 0 0 auto; }
+  .alt.certa { border-color: var(--verde); background: #E8F6EE; }
+  .alt.errada { border-color: var(--vermelho); background: #FBECEA; }
+  .exp { font-size: 16px; color: var(--cinza); margin: 4px 0 8px; }
+  /* Prova */
+  .relogio { position: sticky; top: 0; background: #fff; border-bottom: 2px solid var(--linha); padding: 8px 0;
+    font-size: 21px; font-weight: 800; color: var(--azul); display: flex; justify-content: space-between; z-index: 2; }
+  .relogio.pouco { color: var(--vermelho); }
+  .grande { font-size: 40px; font-weight: 800; color: var(--azul); margin: 6px 0; }
+  /* Aguarde (o servidor do Google leva alguns segundos) */
+  #aguarde { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--azul); color: #fff;
+    font-weight: 800; padding: 12px 20px; border-radius: 999px; font-size: 17px; box-shadow: 0 4px 16px rgba(0,0,0,.2); z-index: 9; }
+  .oculto { display: none !important; }
+  /* ---- Curso da Gerente ---- */
+  body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  #abas { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--linha); z-index: 8; padding-bottom: env(safe-area-inset-bottom); }
+  #abas > div { display: flex; max-width: 640px; margin: 0 auto; }
+  #abas button { flex: 1; min-height: 60px; border: 0; background: none; color: var(--cinza); font-size: 13px; font-weight: 700; margin: 0; padding: 6px 0; border-radius: 0; }
+  #abas button.on { color: var(--azul); box-shadow: inset 0 3px 0 var(--laranja); }
+  #abas svg { display: block; margin: 0 auto 3px; width: 24px; height: 24px; }
+  #aguarde { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .et { display: flex; gap: 12px; align-items: center; text-align: left; background: #fff; color: var(--tinta); border: 2px solid var(--linha); padding: 12px; font-weight: 400; min-height: 64px; line-height: 1.3; }
+  .et .b { flex: 0 0 36px; height: 36px; border-radius: 18px; border: 3px solid var(--linha); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--cinza); box-sizing: border-box; }
+  .et.ok .b { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .et.vez { border-color: var(--laranja); background: #FFF9F2; }
+  .et.vez .b { border-color: var(--laranja); color: var(--laranja); }
+  .et .tx { flex: 1; } .et b { display: block; font-size: 18px; font-weight: 800; } .et small { color: var(--cinza); font-size: 15px; }
+  .et .s { color: var(--cinza); font-size: 22px; }
+  .volta { width: auto; min-height: 44px; padding: 6px 12px 6px 0; margin: 4px 0 0; background: none; border: 0; color: var(--azul); font-size: 17px; }
+  .prog { height: 8px; background: #EDEFF2; border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+  .prog i { display: block; height: 100%; background: var(--azul); transition: width .3s; }
+  .cena { background: #EEF3FA; border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .balao { background: #FFF6DC; border-radius: 14px 14px 14px 4px; padding: 12px 14px; margin: 10px 0; }
+  .balao .de { font-size: 14px; font-weight: 800; color: #8A6400; display: block; margin-bottom: 2px; }
+  .perg { font-size: 21px; font-weight: 800; line-height: 1.3; margin: 14px 0 8px; }
+  button.op { background: #fff; color: var(--tinta); border: 2px solid #B9C2CE; text-align: left; font-weight: 600; line-height: 1.35; }
+  button.op.sim { border-color: var(--verde); background: #E8F6EE; opacity: 1; }
+  button.op.nao { border-color: var(--vermelho); background: #FBECEA; opacity: 1; }
+  button.op.on { border-color: var(--azul); background: #EEF3FA; }
+  .res { border-radius: 14px; padding: 12px 14px; margin: 12px 0; background: #E8F6EE; border-left: 8px solid var(--verde); }
+  .res.ruim { background: #FBECEA; border-left-color: var(--vermelho); }
+  .res b.h { display: block; margin-bottom: 2px; }
+  .tempo { height: 10px; border-radius: 5px; background: #EDEFF2; overflow: hidden; margin: 6px 0; } .tempo i { display: block; height: 100%; background: var(--laranja); }
+  label.cp { display: block; font-weight: 800; margin: 14px 0 4px; line-height: 1.3; }
+  input.cx, textarea.cx, select.cx { width: 100%; box-sizing: border-box; font: inherit; font-size: 19px; padding: 12px; border: 2px solid #B9C2CE; border-radius: 12px; background: #fff; color: var(--tinta); }
+  textarea.cx { min-height: 92px; }
+  .par { display: flex; gap: 10px; } .par button { margin: 4px 0; }
+  .tela { overflow: auto; border: 2px solid var(--linha); border-radius: 12px; margin: 10px 0; -webkit-overflow-scrolling: touch; max-height: 62vh; }
+  .tela .q0 { position: relative; overflow: hidden; } .tela img { display: block; width: 100%; cursor: pointer; }
+  .tela .alvo { position: absolute; border: 4px solid var(--laranja); border-radius: 8px; box-shadow: 0 0 0 3px rgba(255,255,255,.8); pointer-events: none; }
+  .item { border-top: 1px solid var(--linha); padding: 10px 0; display: flex; gap: 12px; align-items: flex-start; }
+  .item input { width: 28px; height: 28px; flex: 0 0 auto; margin-top: 2px; } .item .h { font-weight: 800; color: var(--laranja); }
+  .item.ok .o { color: var(--cinza); } .item .c { font-size: 16px; color: var(--cinza); } .item .n { font-size: 16px; color: var(--vermelho); }
+  .linklim { display: inline; width: auto; min-height: 0; padding: 0; margin: 0; border: 0; background: none; color: var(--azul); font-weight: 800; text-decoration: underline; }
+  .folha { position: fixed; inset: 0; background: #fff; z-index: 20; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .folha > div { max-width: 640px; margin: 0 auto; padding: 12px 16px 60px; }
+  .folha .topo { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--linha); padding: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 2; }
+  .folha .topo button { width: auto; min-height: 44px; margin: 0; padding: 6px 16px; }
+  .seg { position: fixed; top: 8px; right: 8px; z-index: 7; background: var(--amarelo); color: var(--azul); font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 14px; }
+  video { width: 100%; border-radius: 12px; background: #000; display: block; margin: 8px 0; }
+  mark { background: #FFE9A8; }
+  .selo { display: inline-block; font-size: 14px; font-weight: 800; border-radius: 10px; padding: 2px 10px; background: #EEF3FA; color: var(--azul); }
+  .selo.v { background: #E8F6EE; color: #146C3E; } .selo.r { background: #FBECEA; color: var(--vermelho); }
+  h2.s { font-size: 20px; color: var(--azul); margin: 22px 0 6px; }
+  .cx4 { display: flex; gap: 8px; margin: 10px 0; } .cx4 div { flex: 1; background: #EEF3FA; border-radius: 12px; padding: 10px; font-size: 15px; } .cx4 b { display: block; font-size: 22px; color: var(--azul); }
+  .op:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div style="background:#E8B027;color:#02306E;text-align:center;font:800 12px/22px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;letter-spacing:.06em">VERSÃO DE TESTE</div><script>window.AMBIENTE_TESTE = true; window.MENSAGEIRO_URL = "https://script.google.com/macros/s/AKfycbxcErJK3J7tdLPMMs-ucQXu5xvjUFvggnoWxnyQrSN4blOBUyOx24fiTG2qifsioO4/exec";</script>
+
+<div id="raiz"><p class="sub">Carregando…</p></div>
+<nav id="abas" class="oculto" aria-label="Partes do curso"></nav>
+<div id="aguarde" class="oculto" role="status">Aguarde…</div>
+<script>
+(function () {
+  'use strict';
+  var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbyYoBctgbFxsAc2tN-n7HpOQLA63xAAysfzm46LXHq50awvC49Zjy8XHmfvtanfiXbogw/exec';
+  var ESPERA_MAXIMA_MS = 60000;
+  var ERROS = {
+    nao_convidada: 'Este curso é só para quem foi convidada. Fale com a supervisora.',
+    so_na_versao_de_teste: 'O curso ainda não está neste app.',
+    codigo_invalido: 'Seu código não foi reconhecido. Entre de novo pelo app.',
+    inativo: 'Seu acesso está desativado. Fale com a supervisora.',
+    muitas_tentativas: 'Muitas tentativas com código errado. Espere 5 minutos e entre de novo pelo app.',
+    codigo_duplicado: 'Há um problema no seu cadastro. Fale com a Diretoria.',
+    papel_invalido: 'Há um problema no seu cadastro. Fale com a Diretoria.',
+    sem_codigo: 'Entre primeiro no app com o seu código.',
+    aprovada: 'Você já passou na prova.',
+    prova_supervisora: 'Você já fez as duas versões da prova. Agora, a supervisora combina com você o que treinar.',
+    prova_expirada: 'Esta prova não vale mais. Abra de novo.',
+    midia_desconhecida: 'Este arquivo ainda não está no app.',
+    falha_no_servidor: 'O servidor falhou agora. Tente de novo em alguns segundos.',
+    sem_conexao: 'Sem resposta do servidor. Confira a internet e tente de novo.',
+    resposta_invalida: 'O servidor respondeu algo inesperado. Tente de novo em alguns segundos.'
+  };
+  var MORTO = { codigo_invalido: 1, inativo: 1, muitas_tentativas: 1, codigo_duplicado: 1, papel_invalido: 1, sem_codigo: 1 };
+
+  function guardado(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function guardar(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
+  function aparelho() {
+    var a = guardado('rdoteste_aparelho');
+    if (!a) { a = 'ap' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); guardar('rdoteste_aparelho', a); }
+    return a;
+  }
+  function el(tag, classe, texto) {
+    var n = document.createElement(tag);
+    if (classe) n.className = classe;
+    if (texto !== undefined && texto !== null) n.textContent = texto;
+    return n;
+  }
+  function botao(texto, classe, acao) {
+    var b = el('button', classe || '', texto);
+    b.type = 'button';
+    b.addEventListener('click', acao);
+    return b;
+  }
+  function linkBotao(texto, href) {
+    var a = el('a', 'botao', texto);
+    a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+
+  // Audio da aula no tocador do proprio app (03/12/2026). O servidor busca a faixa (audioAula) e a tela monta um
+  // tocador comum do navegador, que segue tocando com a tela do celular apagada; o do Drive, num quadro, para.
+  // A faixa fica na memoria so enquanto a aula esta na tela: toda tela nova a solta (raiz).
+  var audioEl = null, audioEndereco = '';
+  function soltarAudio() {
+    if (audioEl) { try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {} audioEl = null; }
+    if (audioEndereco) { try { window.URL.revokeObjectURL(audioEndereco); } catch (e) {} audioEndereco = ''; }
+  }
+  /** Este aparelho monta e toca a faixa (arquivo m4a) num tocador proprio? Se nao, a aula usa o tocador do Drive. */
+  function tocaAudioProprio() {
+    try {
+      var t = document.createElement('audio');
+      return !!(window.atob && window.Blob && window.Uint8Array && window.URL && window.URL.createObjectURL && t.canPlayType && t.canPlayType('audio/mp4'));
+    } catch (e) { return false; }
+  }
+  /** A faixa que veio do servidor (base64) vira um tocador. Devolve o tocador, ou null se o aparelho nao conseguiu montar. */
+  function montarAudio(res, titulo) {
+    try {
+      var bin = window.atob(res.b64), n = bin.length, bytes = new window.Uint8Array(n);
+      for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      soltarAudio();
+      audioEndereco = window.URL.createObjectURL(new window.Blob([bytes], { type: res.tipo || 'audio/mp4' }));
+      var t = document.createElement('audio');
+      t.className = 'audio-proprio'; t.controls = true; t.preload = 'auto';
+      t.setAttribute('controlsList', 'nodownload');
+      t.src = audioEndereco;
+      audioEl = t;
+      // O nome da aula na tela de bloqueio do celular, onde o navegador mostra o que esta tocando.
+      try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new window.MediaMetadata({ title: titulo }); } catch (e) {}
+      return t;
+    } catch (e) { soltarAudio(); return null; }
+  }
+
+  // Tela acesa enquanto ela ouve a aula ou assiste a um video (03/12/2026; o Marlen: "estava travando os audios").
+  // O tocador do Drive para quando o celular apaga a tela, e a aula tem de 3 a 8 minutos: mais do que a maioria
+  // dos celulares fica aceso. Vale por ACESA_MIN minutos sem toque (cada toque renova) e so na aula e no video:
+  // toda tela nova solta (raiz). Aparelho sem o recurso, ou que recusa (economia de bateria), segue como antes.
+  var ACESA_MIN = 20, trava = null, modoAceso = false, relogioAcesa = null;
+  function soltarTrava() { if (trava) { try { trava.release(); } catch (e) {} trava = null; } }
+  function pedirTrava() {
+    if (!modoAceso || trava || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    try {
+      navigator.wakeLock.request('screen').then(function (t) {
+        // Saiu da aula enquanto o pedido estava a caminho, ou outro pedido chegou antes: esta trava nao fica.
+        if (!modoAceso || trava) { try { t.release(); } catch (e) {} return; }
+        trava = t;
+        if (t.addEventListener) t.addEventListener('release', function () { if (trava === t) trava = null; });
+      }, function () {});
+    } catch (e) {}
+  }
+  function renovarAcesa() {
+    if (!modoAceso) return;
+    if (relogioAcesa) clearTimeout(relogioAcesa);
+    relogioAcesa = setTimeout(soltarTrava, ACESA_MIN * 60000);
+    pedirTrava();
+  }
+  function telaAcesa(liga) {
+    modoAceso = !!liga;
+    if (relogioAcesa) { clearTimeout(relogioAcesa); relogioAcesa = null; }
+    if (liga) renovarAcesa(); else soltarTrava();
+  }
+  document.addEventListener('pointerdown', renovarAcesa, true);
+  // O navegador solta a trava quando a pagina sai da frente: ao voltar, pede de novo.
+  document.addEventListener('visibilitychange', function () { if (!document.visibilityState || document.visibilityState === 'visible') renovarAcesa(); });
+
+  /** Texto com **negrito**: vira texto + <b>, nunca marcacao vinda de fora. */
+  function rico(tag, classe, texto) {
+    var n = el(tag, classe);
+    String(texto || '').split('**').forEach(function (parte, i) {
+      if (!parte) return;
+      if (i % 2) n.appendChild(el('b', '', parte)); else n.appendChild(document.createTextNode(parte));
+    });
+    return n;
+  }
+
+  /** Desenha os blocos da apostila: titulos, paragrafos, itens, tabelas, quadros e figuras. */
+  function desenharTexto(destino, blocos) {
+    blocos.forEach(function (b) {
+      if (b.t === 'h2') destino.appendChild(el('h2', 'ap-h2', b.x));
+      else if (b.t === 'h3') destino.appendChild(el('h3', 'ap-h3', b.x));
+      else if (b.t === 'parte') destino.appendChild(el('div', 'ap-parte', b.x));
+      else if (b.t === 'p') destino.appendChild(rico('p', 'ap-p', b.x));
+      else if (b.t === 'li') destino.appendChild(rico('div', 'ap-li', (b.n ? b.n + '. ' : '• ') + b.x));
+      else if (b.t === 'chk') destino.appendChild(rico('div', 'ap-li', '☐ ' + b.x));
+      else if (b.t === 'q') destino.appendChild(rico('div', 'ap-quadro', b.x));
+      else if (b.t === 'tab') {
+        var rolar = el('div', 'ap-tab');
+        var t = el('table');
+        b.l.forEach(function (linha, k) {
+          var tr = el('tr');
+          linha.forEach(function (c) { tr.appendChild(rico(k === 0 ? 'th' : 'td', '', c)); });
+          t.appendChild(tr);
+        });
+        rolar.appendChild(t);
+        destino.appendChild(rolar);
+      } else if (b.t === 'fig') {
+        var f = el('div', 'ap-fig');
+        if (b.x) f.appendChild(el('div', 'ap-fig-t', b.x));
+        b.imgs.forEach(function (im) {
+          f.appendChild(figuraDoDrive(im.id, im.leg || b.x));
+          if (im.leg) f.appendChild(el('div', 'ap-leg', im.leg));
+        });
+        if (b.cap) f.appendChild(rico('div', 'ap-cap', b.cap));
+        destino.appendChild(f);
+      }
+    });
+  }
+  function figuraDoDrive() { return el('span'); }
+
+  // ---------------------------------------------------------------- tela e servidor
+  var CODIGO = guardado('rdoteste_codigo'), D = null, E = null, ABA = 'curso', relogioId = null, pendentes = 0, VEZ = 0;
+  function raiz(semAbas) {
+    VEZ++; telaAcesa(false); soltarAudio(); if (relogioId) { clearInterval(relogioId); relogioId = null; }
+    var r = document.getElementById('raiz'); r.textContent = '';
+    desenharAbas(!semAbas); window.scrollTo(0, 0);
+    return r;
+  }
+  function aguarde(mais, texto) {
+    pendentes = Math.max(0, pendentes + mais);
+    var a = document.getElementById('aguarde');
+    a.textContent = texto || 'Aguarde…'; a.className = pendentes ? '' : 'oculto';
+  }
+  /** Fala com o servidor. modo.quieto: sem o "Aguarde"; modo.sempre: responde mesmo se a tela mudou. */
+  function chamar(fn, extra, pronto, modo) {
+    modo = modo || {};
+    var args = [CODIGO, aparelho()], acabou = false, vez = VEZ;
+    if (extra !== undefined && extra !== null) args.push(extra);
+    function fim(d) {
+      if (acabou) return; acabou = true; if (!modo.quieto) aguarde(-1);
+      if (d && !d.ok && MORTO[d.erro]) { codigoMorto(d); return; }
+      if (vez !== VEZ && !modo.sempre) return;
+      pronto(d);
+    }
+    if (!modo.quieto) aguarde(1, modo.texto);
+    setTimeout(function () { fim({ ok: false, erro: 'sem_conexao' }); }, ESPERA_MAXIMA_MS);
+    fetch(URL_SERVIDOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) {} fim(d || { ok: false, erro: 'resposta_invalida' }); })
+      .catch(function () { fim({ ok: false, erro: 'sem_conexao' }); });
+  }
+  function msgErro(r) { return ERROS[(r && r.erro) || ''] || 'Algo deu errado. Tente de novo em alguns segundos.'; }
+  function voltarAoApp() { window.location.href = './'; }
+  function codigoMorto(d) {
+    if (d.erro === 'codigo_invalido' || d.erro === 'inativo' || d.erro === 'codigo_duplicado') guardar('rdoteste_codigo', '');
+    telaErro(raiz(true), msgErro(d), voltarAoApp, 'Entrar pelo app');
+  }
+  function telaErro(r, texto, acao, rotulo) { r.appendChild(el('div', 'erro', texto)); r.appendChild(botao(rotulo || 'Tentar de novo', '', acao || carregar)); }
+  function naoSouEu() { guardar('rdoteste_codigo', ''); voltarAoApp(); }
+  function misturar(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
+  function hoje() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function diaDe(ms) { var d = new Date(ms); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); }
+  function reais(v) { return 'R$\u00a0' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  /** "1.250,50", "1250.5" ou "R$ 1.250" viram numero. Vazio ou texto: NaN. */
+  function numero(x) {
+    var s = String(x == null ? '' : x).replace(/[^\d,.\-]/g, '');
+    if (!/\d/.test(s)) return NaN;
+    if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return parseFloat(s);
+  }
+
+  // ---------------------------------------------------------------- o que a pessoa ja fez
+  var VENCE = [1, 3, 7, 14], FILA = [], enviando = false, NOMEFILA = '';
+  function estadoVazio() { return { feito: {}, treinos: {}, cx: {}, sim: {}, provas: [], pratica: null, treze: null, faltou: [], missoes: {}, semana: {}, inicio: false }; }
+  /** Relembre: errou, volta amanha; acertou de novo, volta em 3, 7 e 14 dias. Acertou de primeira: volta em 7 e em 14. */
+  function caixas(x, quando) {
+    Object.keys(x || {}).forEach(function (k) {
+      var c = E.cx[k];
+      if (!c) c = { n: x[k] ? 2 : 0 }; else c.n = x[k] ? c.n + 1 : 0;
+      c.q = quando; E.cx[k] = c;
+    });
+  }
+  function aplicar(ev) {
+    var t = ev[1], d = ev[2], k = ev[3], n = ev[4], x = ev[5], f = E.feito[d] || (E.feito[d] = {});
+    if (t === 'inicio') E.inicio = true;
+    else if (t === 'leu' && k === 'manual') f.leuManual = 1;
+    else if (t === 'ouviu' || t === 'viu' || t === 'leu') f[t] = 1;
+    else if (t === 'perguntas') { f.perg = n; caixas(x, ev[0]); }
+    else if (t === 'treino') { if (E.treinos[k] == null || n > E.treinos[k]) E.treinos[k] = n; caixas(x, ev[0]); }
+    else if (t === 'relembre') { caixas(x, ev[0]); E.relembrou = diaDe(ev[0]); }
+    else if (t === 'missao') { f.missao = 1; E.missoes[d] = { q: ev[0], ok: n, x: x }; }
+    else if (t === 'semana') E.semana[d] = { q: ev[0], x: x };
+    else if (t === 'meudia') f.meudia = n;
+    else if (t === 'dia') f.ok = ev[0];
+    else if (t === 'simulacao') E.sim[k] = n;
+    else if (t === 'pratica') E.pratica = n;
+    else if (t === 'treze') { E.treze = n; E.faltou = (x && x.faltou) || []; }
+    else if (t === 'prova') E.provas.push({ v: k, n: n });
+  }
+  function registrar(t, d, k, n, x) {
+    var e = { i: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), t: t, d: d, k: k || '', n: n == null ? null : n, x: x || null, q: Date.now() };
+    aplicar([e.q, t, d, e.k, e.n, e.x]);
+    FILA.push(e); guardar(NOMEFILA, JSON.stringify(FILA)); enviar();
+  }
+  function enviar() {
+    if (enviando || !FILA.length) { marcaFila(); return; }
+    enviando = true; marcaFila();
+    chamar('gerenteGuardar', FILA.slice(0, 30), function (r) {
+      enviando = false;
+      if (r.ok) {
+        var foi = {}; (r.recebidas || []).forEach(function (i) { foi[i] = 1; });
+        FILA = FILA.filter(function (e) { return !foi[e.i]; });
+        guardar(NOMEFILA, FILA.length ? JSON.stringify(FILA) : '');
+        if (FILA.length) enviar(); else marcaFila();
+      } else { marcaFila(); setTimeout(enviar, 20000); }
+    }, { quieto: 1, sempre: 1 });
+  }
+  function marcaFila() {
+    var s = document.getElementById('fila');
+    if (!FILA.length || enviando) { if (s) s.parentNode.removeChild(s); return; }
+    if (!s) { s = el('div', 'seg', 'Sem internet: guardado no aparelho'); s.id = 'fila'; document.body.appendChild(s); }
+  }
+
+  // ---------------------------------------------------------------- abas
+  var ICONES = {
+    curso: 'M12 4 2 9l10 5 10-5-10-5zM6 12v4c0 1.5 3 3 6 3s6-1.500 6-3v-4', meudia: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 14l2.500 2.500L16 12',
+    agora: 'M12 3 2 20h20L12 3zM12 9v5M12 17v.5', meta: 'M4 20V10M10 20V4M16 20v-7M22 20H2', mais: 'M5 12h.1M12 12h.1M19 12h.1'
+  };
+  var ABAS = [['curso', 'Curso'], ['meudia', 'Meu dia'], ['agora', 'Aconteceu?'], ['meta', 'Meta'], ['mais', 'Mais']];
+  function desenharAbas(mostra) {
+    var n = document.getElementById('abas'); n.textContent = ''; n.className = mostra && D ? '' : 'oculto';
+    if (!mostra || !D) return;
+    var c = el('div');
+    ABAS.forEach(function (a) {
+      var b = botao('', ABA === a[0] ? 'on' : '', function () { ABA = a[0]; abrirAba(); });
+      var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+      p.setAttribute('d', ICONES[a[0]]); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', a[0] === 'mais' ? '4' : '2'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+      s.appendChild(p); b.appendChild(s); b.appendChild(document.createTextNode(a[1])); c.appendChild(b);
+    });
+    n.appendChild(c);
+  }
+  function abrirAba() { ({ curso: telaCurso, meudia: telaMeuDia, agora: telaAgora, meta: telaMeta, mais: telaMais })[ABA](); }
+  function volta(r, texto, acao) { r.appendChild(botao('← ' + texto, 'volta', acao)); }
+  function titulo(r, t, sub) { r.appendChild(el('h1', '', t)); if (sub) r.appendChild(rico('p', 'sub', sub)); }
+
+  /** Folha por cima da tela: consulta sem perder o que esta fazendo. */
+  function folha(t, desenhar) {
+    var f = el('div', 'folha'), c = el('div'), topo = el('div', 'topo'), corpo = el('div');
+    topo.appendChild(el('b', '', t)); topo.appendChild(botao('Fechar', 'leve', function () { document.body.removeChild(f); }));
+    c.appendChild(topo); c.appendChild(corpo); f.appendChild(c); document.body.appendChild(f);
+    desenhar(corpo, function (n) { topo.firstChild.textContent = n; });
+    return f;
+  }
+  var TEXTOS = {};
+  function pegarTexto(peca, cap, pronto) {
+    var todo = peca === 'manual' ? 'todos' : cap, k = peca + '|' + cap;
+    if (TEXTOS[k]) { pronto(TEXTOS[k]); return; }
+    chamar('gerenteTexto', { peca: peca, cap: todo }, function (r) {
+      if (!r.ok) { pronto(null, r); return; }
+      if (r.caps) Object.keys(r.caps).forEach(function (c) { TEXTOS['manual|' + c] = r.caps[c]; }); else TEXTOS[k] = { t: r.t, b: r.b };
+      pronto(TEXTOS[k]);
+    }, { sempre: 1 });
+  }
+  function nomeTexto(peca, cap) {
+    if (peca === 'manual') return 'Manual, cap. ' + cap + ': ' + D.indice.manual[cap];
+    if (peca === 'pop') return 'POP: ' + D.indice.pop[cap];
+    return 'Aula escrita: ' + D.indice.trilha[cap];
+  }
+  function abrirTexto(peca, cap, achar) {
+    folha(nomeTexto(peca, cap), function (c) {
+      c.appendChild(el('p', 'sub', 'Abrindo…'));
+      pegarTexto(peca, cap, function (s, r) {
+        c.textContent = '';
+        if (!s) { c.appendChild(el('div', 'erro', msgErro(r))); return; }
+        desenharTexto(c, s.b);
+        if (achar) {
+          var alvo = null, q = liso(achar);
+          [].forEach.call(c.querySelectorAll('p,.ap-li,.ap-quadro,tr,h3'), function (x) { if (!alvo && liso(x.textContent).indexOf(q) > -1) alvo = x; });
+          if (alvo) { alvo.style.background = '#FFE9A8'; alvo.scrollIntoView({ block: 'center' }); }
+        }
+      });
+    });
+  }
+  function liso(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  /** Numeros de capitulo dentro de um texto viram botoes. */
+  function linksManual(texto) {
+    var s = el('span', '', 'Manual: '), v = {};
+    (String(texto).match(/\d+/g) || []).forEach(function (n) {
+      if (v[n] || !D.indice.manual[n]) return; v[n] = 1;
+      s.appendChild(botao('cap. ' + n, 'linklim', function () { abrirTexto('manual', n); })); s.appendChild(document.createTextNode('  '));
+    });
+    return Object.keys(v).length ? s : el('span');
+  }
+  function desenharIndiceManual(c, aoAbrir) {
+    var i = el('input', 'cx'); i.placeholder = 'Procure no Manual: sinal, adição, fiscal…'; i.setAttribute('aria-label', 'Procurar no Manual'); c.appendChild(i);
+    var l = el('div'); c.appendChild(l);
+    function indice() { l.textContent = ''; Object.keys(D.indice.manual).forEach(function (n) { l.appendChild(botao(n + '. ' + D.indice.manual[n], 'op', function () { if (aoAbrir) aoAbrir(); abrirTexto('manual', n); })); }); }
+    function buscar() {
+      var q = liso(i.value.trim());
+      if (q.length < 3) { indice(); return; }
+      pegarTexto('manual', '1', function () {
+        l.textContent = ''; var n = 0;
+        Object.keys(D.indice.manual).forEach(function (cap) {
+          var h = '';
+          ((TEXTOS['manual|' + cap] || {}).b || []).forEach(function (b) {
+            if (b.t === 'h3') h = b.x;
+            (b.t === 'tab' ? b.l.map(function (x) { return x.join(' · '); }) : [b.x]).forEach(function (x) {
+              if (n >= 25 || typeof x !== 'string' || liso(x).indexOf(q) < 0) return;
+              n++; x = x.replace(/\*\*/g, '');
+              var b2 = botao('', 'op', function () { abrirTexto('manual', cap, i.value.trim()); });
+              b2.appendChild(el('small', '', 'Cap. ' + cap + (h ? ' · ' + h : ''))); b2.appendChild(el('br'));
+              var p = liso(x).indexOf(q), ini = Math.max(0, p - 60); b2.appendChild(document.createTextNode((ini ? '…' : '') + x.slice(ini, p)));
+              b2.appendChild(el('mark', '', x.slice(p, p + q.length))); b2.appendChild(document.createTextNode(x.slice(p + q.length, p + 130))); l.appendChild(b2);
+            });
+          });
+        });
+        if (!n) l.appendChild(el('p', 'sub', 'Nada com essa palavra. Tente outra.'));
+      });
+    }
+    var t = null; i.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 350); });
+    indice();
+  }
+
+  // ---------------------------------------------------------------- audio, video e telas
+  var MIDIA = {};
+  /** Baixa as partes e devolve o endereco do arquivo na memoria do navegador. */
+  function pegarMidia(id, rotulo, pronto) {
+    if (MIDIA[id]) { pronto(MIDIA[id]); return; }
+    var m = D.midia[id]; if (!m) { pronto(null, { erro: 'midia_desconhecida' }); return; }
+    var partes = [], falta = m.n, erro = null;
+    function uma(n, vez) {
+      chamar('gerenteMidia', { id: id, parte: n }, function (r) {
+        if (!r.ok && vez < 2) { uma(n, vez + 1); return; }
+        if (!r.ok) erro = r; else { var bin = atob(r.b64), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); partes[n - 1] = b; }
+        if (--falta) return;
+        if (erro) { pronto(null, erro); return; }
+        MIDIA[id] = URL.createObjectURL(new Blob(partes, { type: m.t })); pronto(MIDIA[id]);
+      }, { sempre: 1, texto: rotulo });
+    }
+    for (var n = 1; n <= m.n; n++) uma(n, 1);
+  }
+  function tocador(r, id, nome, fim) {
+    var c = el('div'); r.appendChild(c);
+    var video = id.charAt(0) === 'v', vez = VEZ;
+    c.appendChild(botao(video ? '▶ Ver o vídeo' : '▶ Ouvir a aula', 'laranja', function () {
+      c.textContent = ''; c.appendChild(el('p', 'sub', video ? 'Baixando o vídeo…' : 'Baixando o áudio…'));
+      pegarMidia(id, video ? 'Baixando o vídeo…' : 'Baixando o áudio…', function (u, e) {
+        if (vez !== VEZ) return;
+        c.textContent = '';
+        if (!u) { telaErro(c, msgErro(e), function () { c.textContent = ''; tocador(c, id, nome, fim); }); return; }
+        var t = document.createElement(video ? 'video' : 'audio');
+        t.controls = true; t.setAttribute('playsinline', ''); t.setAttribute('controlsList', 'nodownload'); t.className = video ? '' : 'audio-proprio'; t.src = u;
+        if (!video) audioEl = t;
+        var foi = false;
+        t.addEventListener('timeupdate', function () { if (!foi && t.duration && t.currentTime / t.duration > 0.85) { foi = true; fim(); } });
+        c.appendChild(t);
+        if (!video) {
+          var v = el('div', 'par');
+          [['1x', 1], ['1,25x', 1.25], ['1,5x', 1.5]].forEach(function (s) { v.appendChild(botao(s[0], 'leve', function () { t.playbackRate = s[1]; })); });
+          c.appendChild(v); c.appendChild(el('p', 'sub', 'Pode apagar a tela: o áudio continua.'));
+        }
+        try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: nome, artist: 'Curso da Gerente' }); } catch (x) {}
+        telaAcesa(true); var pr = t.play(); if (pr && pr.catch) pr.catch(function () {});
+      });
+    }));
+  }
+
+  // ---------------------------------------------------------------- decisao: uma pergunta, as respostas e a consequencia
+  /** it: {c: cena, quem, p, ops: [[texto, 1|0, reacao]], fixo, cap}. Chama pronto(1) se acertou de primeira, pronto(0) se nao. */
+  function decisao(r, it, pronto, ateAcertar) {
+    if (it.c) r.appendChild(it.quem ? balao(it.quem, it.c) : rico('div', 'cena', it.c));
+    else if (it.quem) r.appendChild(el('span', 'selo', it.quem));
+    r.appendChild(rico('div', 'perg', it.p));
+    var cx = el('div'), volta2 = el('div'), primeira = null; r.appendChild(cx); r.appendChild(volta2);
+    var bs = (it.fixo ? it.ops : misturar(it.ops)).map(function (o) {
+      var b = botao(o[0], 'op', function () { escolher(o, b); }); cx.appendChild(b); return { b: b, o: o };
+    });
+    function escolher(o, b) {
+      if (primeira === null) primeira = o[1] ? 1 : 0;
+      volta2.textContent = '';
+      b.className = 'op ' + (o[1] ? 'sim' : 'nao'); b.disabled = true;
+      var fim = o[1] || !ateAcertar;
+      if (fim) bs.forEach(function (x) { x.b.disabled = true; if (x.o[1]) x.b.className = 'op sim'; });
+      var f = el('div', 'res' + (o[1] ? '' : ' ruim'));
+      f.appendChild(el('b', 'h', o[1] ? 'Isso.' : fim ? 'Ainda não.' : 'Veja o que aconteceu')); if (o[2]) f.appendChild(rico('span', '', o[2]));
+      if (it.cap) { f.appendChild(el('br')); f.appendChild(linksManual(it.cap)); }
+      volta2.appendChild(f);
+      if (fim) volta2.appendChild(botao('Continuar', '', function () { pronto(primeira); })); else volta2.appendChild(el('p', 'sub', 'Escolha de novo.'));
+      volta2.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  function balao(quem, texto) { var b = el('div', 'balao'); b.appendChild(el('span', 'de', quem)); b.appendChild(rico('span', '', texto)); return b; }
+  function perguntaDo(d, i) { var q = d.q[i]; return { k: 'q' + d.n + '.' + i, p: q[0], ops: [[q[1], 1, q[4]], [q[2], 0, q[4]], [q[3], 0, q[4]]] }; }
+  /** A chave guardada no relembre ("q3.1", "t05.4", "t01.c2") volta a ser uma decisao. Passo de caso leva a cena junto. */
+  function itemDa(k) {
+    var m = k.match(/^q(\d+)\.(\d+)$/);
+    if (m) { var d = D.dias[m[1] - 1]; return d && d.q && d.q[m[2]] ? perguntaDo(d, Number(m[2])) : null; }
+    m = k.match(/^(t\w+)\.(c?)(\d+)$/); if (!m) return null;
+    var t = D.treinos.filter(function (x) { return x.id === m[1]; })[0]; if (!t) return null;
+    if (m[2]) { var c = (t.casos || [])[m[3]]; return c ? casoDo(t, Number(m[3])) : null; }
+    var s = (t.passos || [])[m[3]]; if (!s || s.k !== 'esc') return null;
+    var cena = s.c, quem = s.quem;
+    for (var i = m[3] - 1; !cena && i >= 0; i--) if (t.passos[i].c) { cena = t.passos[i].c; quem = quem || t.passos[i].quem; }
+    return { k: k, c: cena, quem: quem, p: s.p, ops: s.o, cap: s.cap, cr: s.cr };
+  }
+  function casoDo(t, j) { var c = t.casos[j]; return { k: t.id + '.c' + j, p: c[0], fixo: 1, cr: t.cr, ops: t.ops.map(function (o, x) { return [o, x === c[1] ? 1 : 0, c[2]]; }) }; }
+
+  /** Uma rodada de decisoes: a errada volta no fim, ate acertar. A que custa caro volta ate acertar duas vezes seguidas. */
+  function rodada(nome, voltar, itens, fim) {
+    var fila = itens.slice(), total = fila.length, feitas = 0, res = {}, dobra = {};
+    function outra() {
+      if (!fila.length) { fim(res); return; }
+      var it = fila.shift(), r = raiz(true); volta(r, 'Sair', voltar);
+      r.appendChild(el('p', 'sub', nome)); barrinha(r, feitas, total);
+      decisao(r, it, function (ok) {
+        if (res[it.k] == null) { res[it.k] = ok; feitas++; if (!ok) { fila.push(it); dobra[it.k] = it.cr ? 2 : 1; } }
+        else if (!ok) { fila.push(it); dobra[it.k] = it.cr ? 2 : 1; }
+        else if (--dobra[it.k] > 0) fila.push(it);
+        outra();
+      });
+    }
+    outra();
+  }
+  function barrinha(r, n, total) { var p = el('div', 'prog'), i = el('i'); i.style.width = Math.round(100 * n / Math.max(1, total)) + '%'; p.appendChild(i); r.appendChild(p); }
+  function porcento(res) { var k = Object.keys(res); return k.length ? Math.round(100 * k.filter(function (x) { return res[x]; }).length / k.length) : 100; }
+
+  // ---------------------------------------------------------------- o treino
+  var PASSO = {
+    txt: function (r, s, cont) { r.appendChild(s.quem ? balao(s.quem, s.c) : rico('div', 'cena', s.c)); r.appendChild(botao('Continuar', '', function () { cont(null); })); },
+    tab: function (r, s, cont) { if (s.c) r.appendChild(rico('div', 'cena', s.c)); quadro(r, s); r.appendChild(botao('Continuar', '', function () { cont(null); })); },
+    esc: function (r, s, cont) { decisao(r, { c: s.c, quem: s.quem, p: s.p, ops: s.o, cap: s.cap, fixo: s.fixo }, cont, true); },
+    num: function (r, s, cont) {
+      if (s.c) r.appendChild(rico('div', 'cena', s.c)); r.appendChild(rico('div', 'perg', s.p));
+      var i = el('input', 'cx'), v = el('div'), vez = 0; i.setAttribute('inputmode', 'decimal'); i.placeholder = s.un || 'Digite o número'; i.setAttribute('aria-label', 'Sua conta');
+      r.appendChild(i);
+      var b = botao('Conferir', '', function () {
+        var x = numero(i.value); if (isNaN(x)) { v.textContent = ''; v.appendChild(el('p', 'sub', 'Digite só o número.')); return; }
+        vez++; v.textContent = '';
+        var ok = Math.abs(x - s.v) <= Math.max(0.51, Math.abs(s.v) * 0.004);
+        if (ok || vez >= 3) {
+          b.disabled = i.disabled = true; v.appendChild(caixaRes(ok, ok ? 'A conta bateu.' : 'O certo é ' + s.v.toLocaleString('pt-BR') + '.', s.r)); v.appendChild(botao('Continuar', '', function () { cont(ok && vez === 1 ? 1 : 0); }));
+        } else {
+          v.appendChild(caixaRes(false, 'Ainda não bateu.', vez === 1 ? 'Refaça com calma. Pode usar papel.' : 'Mais uma vez. Depois, o app mostra a conta.')); i.select();
+        }
+      });
+      r.appendChild(b); r.appendChild(v); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.click(); });
+    },
+    ord: function (r, s, cont) {
+      if (s.c) r.appendChild(rico('div', 'cena', s.c)); r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Toque na ordem: o primeiro, depois o segundo…'));
+      var n = 0, erros = 0, v = el('div');
+      misturar(s.i.map(function (x, j) { return [x, j]; })).forEach(function (x) {
+        var b = botao(x[0], 'op', function () {
+          v.textContent = '';
+          if (x[1] !== n) { erros++; b.className = 'op nao'; setTimeout(function () { if (!b.disabled) b.className = 'op'; }, 700); v.appendChild(caixaRes(false, 'Ainda não.', 'O que vem antes deste?')); return; }
+          n++; b.disabled = true; b.className = 'op sim'; b.textContent = n + '. ' + x[0];
+          if (n === s.i.length) { v.appendChild(caixaRes(true, 'É esta a ordem.', s.r)); v.appendChild(botao('Continuar', '', function () { cont(erros ? 0 : 1); })); v.scrollIntoView({ block: 'nearest' }); }
+        });
+        r.appendChild(b);
+      });
+      r.appendChild(v);
+    },
+    ach: function (r, s, cont) {
+      if (s.c) r.appendChild(rico('div', 'cena', s.c)); r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Marque todos. Pode ser mais de um.'));
+      var v = el('div'), l = misturar(s.i).map(function (x) {
+        var m = { x: x, on: false }, b = botao(x[0], 'op', function () { m.on = !m.on; b.className = 'op' + (m.on ? ' on' : ''); b.setAttribute('aria-pressed', m.on); }); m.b = b; r.appendChild(b); return m;
+      });
+      var c = botao('Conferir', '', function () {
+        var ok = 1; c.disabled = true;
+        l.forEach(function (m) {
+          var certo = m.on === !!m.x[1]; if (!certo) ok = 0; m.b.disabled = true; m.b.className = 'op ' + (certo ? (m.x[1] ? 'sim' : '') : 'nao');
+          m.b.appendChild(el('br')); m.b.appendChild(el('small', '', (m.x[1] ? (m.on ? 'Achou. ' : 'Faltou este. ') : (m.on ? 'Este não. ' : 'Este fica de fora. ')) + (m.x[2] || '')));
+        });
+        v.appendChild(caixaRes(ok, ok ? 'Achou todos.' : 'Quase. Veja o que faltou, marcado em vermelho.', '')); v.appendChild(botao('Continuar', '', function () { cont(ok); }));
+      });
+      r.appendChild(c); r.appendChild(v);
+    },
+    fala: function (r, s, cont) {
+      r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Fale em voz alta, como na loja. Pode gravar e se ouvir: a gravação fica só neste aparelho e some quando você sai.'));
+      var g = el('div'), dep = el('div'); r.appendChild(g); gravador(g); r.appendChild(botao('Já falei. Conferir', '', function () {
+        this.disabled = true; dep.appendChild(el('div', 'perg', 'O que a sua fala teve?'));
+        var marcados = {};
+        s.c.forEach(function (c, j) { var b = botao(c, 'op', function () { marcados[j] = !marcados[j]; b.className = 'op' + (marcados[j] ? ' on' : ''); }); dep.appendChild(b); });
+        dep.appendChild(botao('Ver uma fala que funciona', '', function () {
+          this.disabled = true; dep.appendChild(balao('Um jeito de dizer', s.m)); var n = Object.keys(marcados).filter(function (j) { return marcados[j]; }).length;
+          if (n < s.c.length) dep.appendChild(el('p', 'sub', 'Faltou algum ponto? Fale mais uma vez, agora com ele.'));
+          dep.appendChild(botao('Continuar', '', function () { cont(null); }));
+        }));
+        dep.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      })); r.appendChild(dep);
+    },
+    tela: function (r, s, cont) {
+      r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Toque no lugar certo. No celular, arraste a tela para o lado e para baixo.'));
+      var cx = el('div', 'tela'), q = el('div', 'q0'), v = el('div'), erros = 0, pronto = false, topo = s.topo || 0; cx.appendChild(q); r.appendChild(cx); r.appendChild(v);
+      q.style.minWidth = '900px'; q.appendChild(el('p', 'sub', 'Abrindo a tela do sistema…'));
+      pegarMidia('t_' + s.img, 'Abrindo a tela…', function (u, e) {
+        q.textContent = ''; if (!u) { telaErro(v, msgErro(e), function () { cont(null); }, 'Pular esta'); return; }
+        var im = el('img'); im.alt = 'Tela do sistema, com dados de mentira'; im.src = u; q.appendChild(im);
+        im.addEventListener('load', function () { if (topo) im.style.marginTop = -(topo * im.clientWidth / 1512) + 'px'; });
+        im.addEventListener('click', function (ev) {
+          if (pronto) return;
+          var b = im.getBoundingClientRect(), x = (ev.clientX - b.left) * 1512 / b.width, y = (ev.clientY - b.top) * 805 / b.height;
+          function dentro(z) { return x >= z[0] - 6 && x <= z[2] + 6 && y >= z[1] - 6 && y <= z[3] + 6; }
+          v.textContent = '';
+          if (dentro(s.z)) { pronto = true; marca(); v.appendChild(caixaRes(true, 'É aqui.', s.r)); v.appendChild(botao('Continuar', '', function () { cont(erros ? 0 : 1); })); return; }
+          erros++; var m = (s.e || []).filter(dentro)[0];
+          v.appendChild(caixaRes(false, 'Aqui não.', m ? m[4] : 'Olhe a tela com calma e toque de novo.'));
+          if (erros >= 3) { marca(); v.appendChild(el('p', 'sub', 'Está marcado em laranja. Toque nele.')); }
+        });
+        function marca() {
+          if (q.querySelector('.alvo')) return;
+          var a = el('div', 'alvo'), k = im.clientWidth / 1512; a.style.left = s.z[0] * k + 'px'; a.style.top = (s.z[1] - topo) * k + 'px'; a.style.width = (s.z[2] - s.z[0]) * k + 'px'; a.style.height = (s.z[3] - s.z[1]) * k + 'px'; q.appendChild(a);
+          cx.scrollTo({ left: Math.max(0, s.z[0] * k - 80), top: Math.max(0, (s.z[1] - topo) * k - 80), behavior: 'smooth' });
+        }
+      });
+    }
+  };
+  function caixaRes(ok, t, x) { var f = el('div', 'res' + (ok ? '' : ' ruim')); f.appendChild(el('b', 'h', t)); if (x) f.appendChild(rico('span', '', x)); return f; }
+  function quadro(r, s) { desenharTexto(r, [{ t: 'tab', l: s.l }]); if (!s.cab) { var th = r.lastChild.querySelectorAll('th'); [].forEach.call(th, function (x) { x.style.background = '#fff'; x.style.fontWeight = '400'; }); } }
+  function gravador(g) {
+    if (!(navigator.mediaDevices && window.MediaRecorder)) return;
+    var rec = null, partes = [], b = botao('● Gravar a minha fala', 'laranja', function () {
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        partes = []; rec = new MediaRecorder(st); rec.ondataavailable = function (e) { partes.push(e.data); };
+        rec.onstop = function () {
+          st.getTracks().forEach(function (t) { t.stop(); }); b.textContent = '● Gravar de novo';
+          var a = g.querySelector('audio') || document.createElement('audio'); a.controls = true; a.className = 'audio-proprio'; a.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType })); g.appendChild(a);
+        };
+        rec.start(); b.textContent = '■ Parar';
+      }, function () { g.appendChild(el('p', 'sub', 'O aparelho não liberou o microfone. Fale em voz alta assim mesmo.')); b.disabled = true; });
+    });
+    g.appendChild(b);
+  }
+  function treino(id) { return D.treinos.filter(function (t) { return t.id === id; })[0]; }
+  function telaTreino(t, voltar, fim) {
+    var r = raiz(true); volta(r, 'Voltar', voltar); titulo(r, t.nome, t.sobre);
+    if (t.seg) r.appendChild(el('div', 'aviso', t.manual ? 'Com relógio e com o Manual aberto.' : 'Com relógio. Se o tempo acabar, escolha assim mesmo.'));
+    r.appendChild(botao('Começar', 'laranja', function () { jogar(t, voltar, fim); }));
+  }
+  function jogar(t, voltar, fim) {
+    var ps = [], i = 0, res = {}, rever = [], cena = null, quad = null;
+    misturar((t.casos || []).map(function (c, j) { return j; })).forEach(function (j) { var c = casoDo(t, j); ps.push({ k: 'esc', key: c.k, p: c.p, o: c.ops, fixo: 1, cr: t.cr }); });
+    (t.passos || []).forEach(function (p, j) { var x = {}; Object.keys(p).forEach(function (y) { x[y] = p[y]; }); x.key = t.id + '.' + j; ps.push(x); });
+    function mostra() {
+      if (i >= ps.length) { acabar(); return; }
+      var s = ps[i], r = raiz(true); volta(r, 'Sair do treino', voltar); r.appendChild(el('p', 'sub', t.nome)); barrinha(r, i, ps.length);
+      if (s.k === 'txt' || s.k === 'tab') { if (s.k === 'tab') quad = s; else cena = s; }
+      else if (quad || (cena && !s.c)) {
+        var d = el('details'), sm = el('summary', '', quad ? 'Ver o quadro de novo' : 'Ver a situação de novo'); d.appendChild(sm); if (cena) d.appendChild(rico('div', 'cena', cena.c)); if (quad) quadro(d, quad);
+        if (quad && s.k !== 'esc') d.open = true; r.appendChild(d);
+      }
+      if (t.manual) r.appendChild(botao('Abrir o Manual', 'leve', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); }));
+      if (t.seg && s.k === 'esc') relogio(r, t.seg);
+      PASSO[s.k](r, s, function (ok) {
+        if (ok !== null) { res[s.key] = ok; if (!ok && s.k === 'esc') rever.push(s); }
+        if (s.c && s.k !== 'txt') cena = s.k === 'esc' && s.c ? { c: s.c } : cena;
+        i++; mostra();
+      });
+    }
+    function acabar() {
+      if (rever.length) {
+        var r = raiz(true); titulo(r, 'Vamos rever', rever.length === 1 ? 'Um ponto, para fixar.' : rever.length + ' pontos, para fixar.');
+        r.appendChild(botao('Rever agora', 'laranja', function () {
+          rodada('Rever: ' + t.nome, voltar, rever.map(function (s) { var x = itemDa(s.key) || { p: s.p, ops: s.o }; x.k = s.key; return x; }), function () { rever = []; concluir(); });
+        })); return;
+      }
+      concluir();
+    }
+    function concluir() {
+      var n = porcento(res), r = raiz(true); fim(n, res);
+      titulo(r, n >= 85 ? 'Muito bom' : n >= 65 ? 'Bom' : 'Treino feito');
+      r.appendChild(el('div', 'grande', n + '%')); r.appendChild(el('p', '', 'de acerto na primeira tentativa.'));
+      r.appendChild(el('p', 'sub', n >= 85 ? 'O que você errou volta no Relembre.' : 'Errar aqui não custa nada. O que você errou volta no Relembre. Se puder, faça de novo.'));
+      r.appendChild(botao('Continuar', 'laranja', voltar)); r.appendChild(botao('Fazer de novo', 'leve', function () { jogar(t, voltar, fim); }));
+    }
+    mostra();
+  }
+  function relogio(r, seg) {
+    var t = el('div', 'tempo'), i = el('i'), falta = seg * 10, av = el('p', 'sub', ''); i.style.width = '100%'; t.appendChild(i); r.appendChild(t); r.appendChild(av);
+    relogioId = setInterval(function () { falta--; i.style.width = Math.max(0, falta * 10 / seg) + '%'; if (falta <= 0) { clearInterval(relogioId); relogioId = null; av.textContent = 'O tempo acabou: na loja, alguém está esperando. Escolha agora.'; } }, 100);
+  }
+
+  // ---------------------------------------------------------------- o curso
+  function falta(d) {
+    var f = E.feito[d.n] || {}, l = [];
+    if (d.cond) { if (f.meudia == null) l.push('meudia'); if (!f.missao) l.push('missao'); return l; }
+    if (!f.ouviu && !f.leu) l.push('aula'); if (f.perg == null) l.push('perg');
+    d.tr.forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (!f.missao) l.push('missao');
+    return l;
+  }
+  function feitoDia(n) { return !!(E.feito[n] && E.feito[n].ok); }
+  function atual() { for (var i = 0; i < D.dias.length; i++) if (!feitoDia(D.dias[i].n)) return D.dias[i]; return null; }
+  function aberto(n) { if (D.eu.aberto) return true; var a = atual(); return !a || n <= a.n; }
+  function devidos() {
+    var h = diaDe(Date.now());
+    return Object.keys(E.cx).filter(function (k) { var c = E.cx[k]; return c.n < VENCE.length && h - diaDe(c.q) >= VENCE[c.n]; })
+      .sort(function (a, b) { return E.cx[a].n - E.cx[b].n || E.cx[a].q - E.cx[b].q; }).map(itemDa).filter(Boolean);
+  }
+  function telaCurso() {
+    ABA = 'curso'; if (!E.inicio && !D.eu.rede) { telaBoasVindas(); return; }
+    var r = raiz(), a = atual(), n = D.dias.filter(function (d) { return feitoDia(d.n); }).length;
+    var q = el('div', 'quem'), s = el('span', '', 'Curso de '); s.appendChild(el('b', '', D.eu.nome)); q.appendChild(s); q.appendChild(botao('Não sou eu', '', naoSouEu)); r.appendChild(q);
+    titulo(r, 'Curso da Gerente', n ? n + (n === 1 ? ' dia concluído' : ' dias concluídos') + ' de ' + D.dias.length : 'Do primeiro dia até a loja ser sua');
+    var b = el('div', 'barra'), i = el('i'); i.style.width = Math.round(100 * n / D.dias.length) + '%'; b.appendChild(i); r.appendChild(b);
+    var dv = devidos();
+    if (a) {
+      var c = el('div', 'agora'), l = falta(a); c.appendChild(el('div', 'rot', 'Dia ' + a.n + ' · ' + D.semanas[a.s - 1])); c.appendChild(el('div', 'tit', a.t)); c.appendChild(el('p', '', a.o));
+      c.appendChild(botao((E.feito[a.n] ? 'Continuar' : 'Começar') + ' o dia ' + a.n, 'laranja', function () { telaDia(a); })); r.appendChild(c);
+      if (l.length && E.feito[a.n]) c.insertBefore(el('p', 'sub', l.length === 1 ? 'Falta uma parte.' : 'Faltam ' + l.length + ' partes.'), c.lastChild);
+    } else { var fim = el('div', 'agora fim'); fim.appendChild(el('div', 'rot', 'Os 22 dias estão feitos')); fim.appendChild(el('div', 'tit', 'Agora, os seus 90 dias')); r.appendChild(fim); }
+    if (dv.length && E.relembrou !== diaDe(Date.now())) r.appendChild(etapa('↻', 'Relembre', Math.min(6, dv.length) + (dv.length === 1 ? ' pergunta' : ' perguntas') + ' de outros dias · 2 min', 'vez', function () { telaRelembre(telaCurso); }));
+    if (!a || D.eu.aberto) telaSemanais(r);
+    var cam = el('details'); cam.appendChild(el('summary', '', 'Ver o caminho todo')); if (D.eu.aberto) cam.open = true;
+    D.semanas.forEach(function (nome, w) {
+      cam.appendChild(el('h2', 's', 'Semana ' + (w + 1) + ': ' + nome));
+      D.dias.filter(function (d) { return d.s === w + 1; }).forEach(function (d) {
+        var ok = feitoDia(d.n), ab = aberto(d.n); cam.appendChild(etapa(ok ? '✓' : String(d.n), d.t, ab ? d.o : 'Abre depois do dia ' + (d.n - 1), ok ? 'ok' : a && a.n === d.n ? 'vez' : '', ab ? function () { telaDia(d); } : null));
+      });
+    });
+    r.appendChild(cam);
+  }
+  function etapa(n, t, sub, cls, acao) {
+    var b = botao('', 'et ' + (cls || ''), acao || function () {}), x = el('span', 'tx'); if (!acao) b.disabled = true;
+    b.appendChild(el('span', 'b', n)); x.appendChild(el('b', '', t)); if (sub) x.appendChild(el('small', '', sub)); b.appendChild(x); if (acao) b.appendChild(el('span', 's', '›')); return b;
+  }
+  function telaBoasVindas() {
+    var r = raiz(true), w = D.boasVindas; titulo(r, w.t); w.p.forEach(function (p) { r.appendChild(rico('p', 'ap-p', p)); });
+    if (D.midia.v01) tocador(r, 'v01', D.videos.v01, function () {});
+    w.l.forEach(function (l, i) { r.appendChild(etapa(String(i + 1), l[0], l[1], '', null)); }); [].forEach.call(r.querySelectorAll('.et'), function (b) { b.disabled = false; b.style.cursor = 'default'; });
+    r.appendChild(el('div', 'bom', w.f)); r.appendChild(botao('Começar o dia 1', 'laranja', function () { registrar('inicio', 1); telaDia(D.dias[0]); }));
+  }
+  function telaRelembre(voltar) {
+    var l = devidos().slice(0, 6); if (!l.length) { voltar(); return; }
+    rodada('Relembre', voltar, l, function (res) {
+      registrar('relembre', null, '', porcento(res), res); var r = raiz(true); titulo(r, 'Relembre feito', 'O que você errou volta amanhã. O resto, daqui a alguns dias.'); r.appendChild(botao('Continuar', 'laranja', voltar));
+    });
+  }
+  function telaDia(d) {
+    ABA = 'curso'; var r = raiz(), f = E.feito[d.n] || {}, v = function () { telaDia(d); }, vez = falta(d)[0], n = 0;
+    volta(r, 'Curso', telaCurso); r.appendChild(el('span', 'selo', 'Dia ' + d.n + ' de ' + D.dias.length)); titulo(r, d.t, d.o);
+    function passo(ok, qual, t, sub, acao) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, sub, ok ? 'ok' : vez === qual ? 'vez' : '', acao)); }
+    if (d.cond) {
+      passo(f.meudia != null, 'meudia', 'Conduza pelo Meu dia', ['Só os horários', 'Só os nomes', 'O que fazer', 'O que fazer e como fica certo', 'Com todas as dicas'][d.dicas], function () { ABA = 'meudia'; telaMeuDia(d); });
+      passo(f.missao, 'missao', D.conduzir.t, 'No fim do dia, com quem acompanha', function () { telaMissao(d, D.conduzir, v); });
+    } else {
+      if (d.v && D.midia[d.v]) passo(f.viu, '', 'Veja: ' + D.videos[d.v], 'Vídeo', function () { telaVideo(d, v); });
+      passo(f.ouviu || f.leu, 'aula', 'Ouça a aula', '4 minutos, ou leia', function () { telaAula(d, v); });
+      passo(f.perg != null, 'perg', 'Responda', d.q.length + ' perguntas · 3 min', function () { rodada('Dia ' + d.n + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); });
+      d.tr.forEach(function (id) { var t = treino(id); passo(E.treinos[id] != null, id, 'Treine: ' + t.nome, E.treinos[id] != null ? 'Sua melhor: ' + E.treinos[id] + '%' : t.sobre, function () { telaTreino(t, v, function (nota, res) { registrar('treino', d.n, id, nota, res); }); }); });
+      passo(f.missao, 'missao', 'Faça na loja: ' + d.m.t, 'A missão de hoje', function () { telaMissao(d, d.m, v); });
+      var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, '', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c; }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
+    }
+    if (d.prova) r.appendChild(etapa('?', 'A prova', E.provas.length ? 'Última nota: ' + E.provas[E.provas.length - 1].n + ' de 20' : '20 questões, sem consulta', '', function () { telaProva(v); }));
+    if (d.av) {
+      var a = el('div', 'cena'); a.appendChild(el('b', '', 'Com a supervisora')); r.appendChild(a);
+      if (d.av < 3) { [0, 1, 2].forEach(function (j) { var k = j + (d.av === 2 ? 3 : 0), s = E.sim[k + 1]; a.appendChild(el('div', '', (s != null ? (s >= 8 ? '✓ ' : '• ') + s + '/10 · ' : '○ ') + D.simulacoes[k])); }); if (d.av === 2) a.appendChild(el('div', '', (E.pratica != null ? (E.pratica >= 4 ? '✓ ' : '• ') + E.pratica + '/4 · ' : '○ ') + 'Prática técnica')); a.appendChild(el('p', 'sub', 'Ela faz o outro papel e registra a nota. Menos de 8: treine e refaça só aquela.')); }
+      else { D.treze.forEach(function (p, j) { a.appendChild(el('div', '', (E.treze == null ? '○ ' : E.faltou.indexOf(j) > -1 ? '• ' : '✓ ') + p)); }); a.appendChild(el('p', 'sub', E.treze === 13 ? 'Os 13 certos. Falta o “sim” da Diretoria.' : 'Ela marca os 13 pontos vendo você fazer.')); }
+    }
+    if (!falta(d).length) {
+      if (!f.ok) { registrar('dia', d.n); parabens(d); return; }
+      var pr = D.dias[d.n]; if (pr) r.appendChild(botao('Ir para o dia ' + pr.n + ': ' + pr.t, 'laranja', function () { telaDia(pr); }));
+    }
+  }
+  /** Terminou uma parte: volta ao dia (ou mostra que o dia acabou). */
+  function depois(d) { telaDia(d); }
+  function parabens(d) {
+    var r = raiz(), p = D.dias[d.n]; titulo(r, 'Dia ' + d.n + ' concluído');
+    var c = el('div', 'agora fim'); c.appendChild(el('div', 'rot', 'Agora você consegue')); c.appendChild(el('div', 'tit', d.o)); r.appendChild(c);
+    var l = D.leitura[d.n]; if (l && !d.cond) r.appendChild(el('p', 'sub', 'Se ainda não leu: Manual, cap. ' + l.join(' e cap. ') + '.'));
+    if (p) { r.appendChild(rico('p', '', 'No próximo dia de trabalho: **' + p.t + '**.')); r.appendChild(botao('Adiantar o dia ' + p.n, 'leve', function () { telaDia(p); })); }
+    r.appendChild(botao('Voltar ao curso', 'laranja', telaCurso));
+  }
+  function telaVideo(d, v) {
+    var r = raiz(true); volta(r, 'Dia ' + d.n, v); titulo(r, D.videos[d.v]); tocador(r, d.v, D.videos[d.v], function () { if (!(E.feito[d.n] || {}).viu) registrar('viu', d.n, d.v); });
+    r.appendChild(botao('Já vi. Continuar', 'leve', function () { if (!(E.feito[d.n] || {}).viu) registrar('viu', d.n, d.v); v(); }));
+  }
+  function telaAula(d, v) {
+    var r = raiz(true), id = 'a' + ('0' + d.n).slice(-2); volta(r, 'Dia ' + d.n, v); titulo(r, d.t, d.o);
+    function marca(t) { var f = E.feito[d.n] || {}; if (!f[t]) registrar(t, d.n); ok.disabled = false; }
+    if (D.midia[id]) tocador(r, id, 'Dia ' + d.n + ': ' + d.t, function () { marca('ouviu'); });
+    r.appendChild(el('h2', 's', 'Prefere ler?'));
+    (d.ler || []).forEach(function (m) { r.appendChild(botao(D.indice.trilha[m], 'op', function () { abrirTexto('trilha', String(m)); marca('leu'); })); });
+    if (!(d.ler || []).length) (D.leitura[d.n] || []).forEach(function (c) { r.appendChild(botao('Manual, cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c)); marca('leu'); })); });
+    var ok = botao('Já ouvi ou li. Continuar', 'laranja', function () { marca('ouviu'); v(); }), f0 = E.feito[d.n] || {}; ok.disabled = !(D.eu.aberto || f0.ouviu || f0.leu); r.appendChild(ok);
+    if (ok.disabled) r.appendChild(el('p', 'sub', 'O botão abre quando você ouvir ou ler.'));
+  }
+  function telaLeitura(d, v) {
+    var r = raiz(true); volta(r, 'Dia ' + d.n, v); titulo(r, 'Leia no Manual', 'Leia com uma OS ou uma venda da sua loja na mão: a regra fica mais fácil.');
+    D.leitura[d.n].forEach(function (c) { r.appendChild(botao('Cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c)); })); });
+    r.appendChild(botao('Já li', 'laranja', function () { registrar('leu', d.n, 'manual'); v(); }));
+  }
+
+  // ---------------------------------------------------------------- missao
+  function diasAte(x) { var p = String(x || '').split('-'); return p.length === 3 ? Math.round((Date.UTC(p[0], p[1] - 1, p[2])) / 86400000) - diaDe(Date.now()) : NaN; }
+  /** Confere o que ela digitou. Devolve [1|0, nome da frase]. As frases vem do servidor (D.msg). */
+  var CONFERE = {
+    dez: function (v) { return v.dela + v.nao === 10 ? [1, 'dez_ok'] : [0, 'dez_soma']; },
+    dia: function () { return [1, 'dia_ok']; },
+    meta: function (v) { var c = (v.meta - v.vend) / v.dias / v.qt; return Math.abs(c - v.res) <= Math.max(2, Math.abs(c) * 0.01) ? [1, 'meta_ok'] : [0, 'meta_erro']; },
+    reuniao: function (v) { return v.min > D.lim.reuniao ? [0, 'reuniao_tempo'] : v.sabe ? [1, 'reuniao_ok'] : [0, 'reuniao_meta']; },
+    fato: function (v) { return /\b(nunca|sempre|desatenta|preguicos|desinteressad|relaxad|nao sabe|nao quer|ruim|fraca|desanimad|lenta)/.test(liso(v.fato)) ? [0, 'fato_opiniao'] : [1, 'fato_ok']; },
+    retorno: function (v) { return /\b(nunca|sempre)\b/.test(liso(v.acerto + ' ' + v.ajuste + ' ' + v.passo)) ? [0, 'retorno_sempre'] : [1, 'retorno_ok']; },
+    dificil: function (v) { return /\b(nunca|sempre)\b/.test(liso(v.fato + ' ' + v.efeito + ' ' + v.comb)) ? [0, 'retorno_sempre'] : [1, 'dificil_ok']; },
+    caixa: function (v) { return v.fez < D.lim.conferencias ? [0, 'caixa_sete'] : v.dif < -D.lim.falta ? [0, 'caixa_alta'] : v.dif ? [1, 'caixa_falta'] : [1, 'caixa_ok']; },
+    promissoria: function (v) { return v.reg < v.venc ? [0, 'promissoria'] : [1, 'promissoria_ok']; },
+    desconto: function (v) { return v.mot < v.mais ? [0, 'desconto'] : [1, 'desconto_ok']; },
+    medida: function (v) { return v.mm > D.lim.mm ? [0, 'medida'] : [1, 'medida_ok']; },
+    mao: function (v) { return v.grau && v.reta && v.lig ? [1, 'mao_ok'] : [0, 'mao']; },
+    alvara: function (v) { return diasAte(v.vence) < D.lim.vence ? [0, 'alvara_vence'] : v.min > D.lim.papel ? [0, 'alvara_tempo'] : [1, 'alvara_ok']; },
+    pendencia: function (v) { return v.comp < v.pend ? [0, 'pendencia'] : [1, 'pendencia_ok']; },
+    ensino: function (v) { return v.soz ? [1, 'ensino_ok'] : [0, 'ensino']; },
+    quatro: function (v) { return v.q4 >= 4 ? [1, 'quatro_ok'] : [0, 'quatro']; },
+    caixasemana: function (v) { return v.sem > 0 || v.dias < 5 ? [0, 'caixasemana'] : [1, 'caixa_ok']; },
+    texto: function () { return [1, 'texto_ok']; }
+  };
+  var REFAZ = { dez: 1, meta: 1, fato: 1, retorno: 1, dificil: 1 };   // aqui a tela pede para acertar antes de guardar (3 vezes)
+  function telaMissao(d, m, v, semana) {
+    var r = raiz(true); volta(r, semana ? 'Curso' : 'Dia ' + d.n, v); r.appendChild(el('span', 'selo', semana ? 'Missão da semana' : 'Na loja')); titulo(r, m.t);
+    var ant = semana ? E.semana[d] : E.missoes[d.n]; if (ant) r.appendChild(el('div', 'bom', 'Você já fez esta missão. Pode refazer quando quiser.'));
+    m.p.forEach(function (p, i) { r.appendChild(rico('div', 'ap-li', '**' + (i + 1) + '.** ' + p)); });
+    if (m.abre) r.appendChild(botao('Abrir o Meu dia', 'leve', function () { ABA = 'meudia'; telaMeuDia(); }));
+    r.appendChild(el('h2', 's', 'Quando terminar, escreva aqui'));
+    var cs = m.c.map(function (c) {
+      var id = 'm_' + c.id, l = el('label', 'cp', c.r), i; l.htmlFor = id; r.appendChild(l);
+      if (c.t === 'x') i = el('textarea', 'cx');
+      else if (c.t === 's') { i = el('select', 'cx'); [['', 'Escolha'], ['1', 'Sim'], ['0', 'Não']].forEach(function (o) { var p = el('option', '', o[1]); p.value = o[0]; i.appendChild(p); }); }
+      else { i = el('input', 'cx'); if (c.t === 'd') i.type = 'date'; else i.setAttribute('inputmode', 'text'); }
+      i.id = id; if (c.t === 'x') i.maxLength = 600; r.appendChild(i);
+      if (c.g === 0) l.appendChild(el('small', 'sub', ' · fica só aqui'));
+      if (c.id === 'feitos') i.value = Object.keys(marcasHoje()).length || '';
+      return { c: c, i: i };
+    });
+    var res = el('div'), vezes = 0;
+    var b = botao('Conferir', 'laranja', function () {
+      var val = {}, guardaX = {}, vazio = null;
+      cs.forEach(function (x) {
+        var s = x.i.value.trim(), y = x.c.t === 'n' ? numero(s) : x.c.t === 's' ? s === '1' : s;
+        if (!s || (x.c.t === 'n' && isNaN(y)) || (x.c.t === 'x' && s.length < 3)) vazio = vazio || x;
+        val[x.c.id] = y; if (x.c.g !== 0) guardaX[x.c.id] = y;
+      });
+      res.textContent = '';
+      if (vazio) { res.appendChild(el('div', 'aviso', 'Falta: ' + vazio.c.r)); vazio.i.focus(); return; }
+      var q = (CONFERE[m.conf] || CONFERE.texto)(val), ok = q[0]; vezes++;
+      res.appendChild(caixaRes(ok, ok ? 'Conferido.' : 'Olhe de novo.', D.msg[q[1]]));
+      if (!ok && REFAZ[m.conf] && vezes < 3) { res.appendChild(el('p', 'sub', 'Corrija e confira outra vez.')); return; }
+      b.disabled = true;
+      if (semana) registrar('semana', d, '', ok, guardaX); else registrar('missao', d.n, m.conf, ok, guardaX);
+      res.appendChild(botao('Continuar', 'laranja', v)); res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    r.appendChild(b); r.appendChild(res);
+  }
+  function telaSemanais(r) {
+    var d = el('details'); d.appendChild(el('summary', '', 'Depois: os seus 90 dias')); if (!atual()) d.open = true;
+    D.semanais.forEach(function (m, i) { d.appendChild(etapa(E.semana[i + 1] ? '✓' : String(i + 1), m.t, m.p[0], E.semana[i + 1] ? 'ok' : '', function () { telaMissao(i + 1, m, telaCurso, true); })); }); r.appendChild(d);
+  }
+
+  // ---------------------------------------------------------------- ferramentas do dia
+  function chaveDia() { return 'rdoteste_ger_dia_' + NOMEFILA.slice(13); }   // tablet da loja: cada pessoa tem a sua lista
+  function marcasHoje() { try { var m = JSON.parse(guardado(chaveDia()) || '{}'); return m.d === hoje() ? m.m : {}; } catch (e) { return {}; } }
+  /** dia: quando ela esta conduzindo (18 a 22), as dicas diminuem: 4 tudo, 3 sem "nao esta?", 2 so o que fazer, 1 so os nomes, 0 so os horarios. */
+  function telaMeuDia(dia) {
+    var r = raiz(), m = marcasHoje(), dicas = dia && dia.cond ? dia.dicas : 4, total = 0;
+    if (dia) volta(r, 'Dia ' + dia.n, function () { telaDia(dia); });
+    titulo(r, 'Meu dia', 'Marque quando ficar pronto. Amanhã, a lista volta em branco.'); var ct = el('p', 'selo'); r.appendChild(ct);
+    function conta() { var n = Object.keys(m).length; ct.textContent = n + ' de ' + total + ' prontos'; ct.className = 'selo' + (n === total ? ' v' : ''); }
+    D.meuDia.forEach(function (g, a) {
+      r.appendChild(el('h2', 's', g.g));
+      g.l.forEach(function (l, b) {
+        total++; var k = a + '.' + b, it = el('div', 'item' + (m[k] ? ' ok' : '')), ck = el('input'), tx = el('div'); ck.type = 'checkbox'; ck.checked = !!m[k]; ck.setAttribute('aria-label', String(l[1]).replace(/\*\*/g, ''));
+        ck.addEventListener('change', function () { if (ck.checked) m[k] = 1; else delete m[k]; it.className = 'item' + (m[k] ? ' ok' : ''); guardar(chaveDia(), JSON.stringify({ d: hoje(), m: m })); conta(); });
+        function encher(n) {
+          tx.textContent = ''; if (l[0]) tx.appendChild(el('span', 'h', l[0] + ' '));
+          if (n === 0) tx.appendChild(el('span', 'o', l[0] ? '…' : 'Item ' + (b + 1)));
+          else if (n === 1) tx.appendChild(el('b', 'o', (String(l[1]).match(/\*\*(.+?)\*\*/) || [0, l[1]])[1]));
+          else tx.appendChild(rico('span', 'o', l[1]));
+          if (n >= 3) tx.appendChild(rico('div', 'c', 'Certo: ' + l[2]));
+          if (n >= 4) { var d = el('details'); d.style.border = '0'; d.style.padding = '0'; d.style.margin = '0'; var s = el('summary', '', 'Não está?'); s.style.padding = '4px 0'; s.style.fontSize = '16px'; d.appendChild(s); d.appendChild(rico('div', 'c', l[3])); d.appendChild(linksManual((l[2] + ' ' + l[3]).match(/Manual[^.]*caps?\.[^).;]*/g) || '')); tx.appendChild(d); }
+          else tx.appendChild(botao('Ver a dica', 'linklim', function () { encher(4); }));
+        }
+        encher(dicas); it.appendChild(ck); it.appendChild(tx); r.appendChild(it);
+      });
+    });
+    conta();
+    r.appendChild(botao('Fechar o dia', 'laranja', function () {
+      var n = Object.keys(m).length, a = dia || atual(); registrar('meudia', a ? a.n : null, hoje(), n); var x = raiz(); titulo(x, n === total ? 'Dia completo' : n + ' de ' + total + ' prontos');
+      x.appendChild(el('p', '', n === total ? 'Tudo pronto. A loja abre amanhã sem surpresa.' : 'O que ficou para trás é o primeiro da lista amanhã.')); x.appendChild(botao('Continuar', 'laranja', function () { if (dia) telaDia(dia); else telaCurso(); }));
+    }));
+  }
+  function telaAgora() {
+    var r = raiz(); titulo(r, 'Aconteceu agora?', 'Ache a situação e faça o primeiro passo.');
+    var i = el('input', 'cx'); i.placeholder = 'Escreva uma palavra: Pix, fiscal, troca…'; i.setAttribute('aria-label', 'Procurar situação'); r.appendChild(i); var l = el('div'); r.appendChild(l);
+    function lista() {
+      l.textContent = ''; var q = liso(i.value.trim()), n = 0;
+      D.agora.forEach(function (g) {
+        var x = g.l.filter(function (s) { return !q || liso(s[0] + ' ' + s[1]).indexOf(q) > -1; }); if (!x.length) return;
+        l.appendChild(el('h2', 's', g.g));
+        x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
+      });
+      if (!n) { l.appendChild(el('p', 'sub', 'Não achei. Procure no Manual:')); desenharIndiceManual(l); }
+    }
+    i.addEventListener('input', lista); lista();
+  }
+  function telaMeta() {
+    var r = raiz(); titulo(r, 'A conta da meta');
+    if (!D.eu.aberto && E.treinos.t03 == null) { r.appendChild(el('div', 'aviso', 'A calculadora abre depois do treino do dia 3. Primeiro você aprende a fazer a conta.')); return; }
+    r.appendChild(el('p', 'sub', 'Faça no fim do dia, para amanhã. Nada do que você digita aqui sai do aparelho.'));
+    var ids = [['Meta do mês (R$)', 'a'], ['Já vendido, com a venda de hoje (R$)', 'b'], ['Dias de venda que faltam, contando amanhã', 'c'], ['Vendedoras que atendem sozinhas amanhã', 'd'], ['Dias de venda até sábado, contando amanhã', 'e']], v = {}, o = el('div');
+    ids.forEach(function (x) { var l = el('label', 'cp', x[0]), i = el('input', 'cx'); l.htmlFor = 'c_' + x[1]; i.id = 'c_' + x[1]; i.setAttribute('inputmode', 'decimal'); i.addEventListener('input', calc); v[x[1]] = i; r.appendChild(l); r.appendChild(i); });
+    r.appendChild(o);
+    function calc() {
+      var a = numero(v.a.value), b = numero(v.b.value), c = numero(v.c.value), d = numero(v.d.value), e = numero(v.e.value); o.textContent = '';
+      if (isNaN(a) || isNaN(b) || !(c > 0) || !(d > 0)) return;
+      var f = a - b; if (f <= 0) { o.appendChild(el('div', 'bom', 'A meta do mês já foi batida.')); return; }
+      var cx = el('div', 'cx4'); [['Loja, amanhã', f / c], ['Cada vendedora', f / c / d]].concat(e > 0 ? [['Loja, até sábado', f / c * e]] : []).forEach(function (x) { var q = el('div', '', x[0]); q.appendChild(el('b', '', reais(Math.round(x[1])))); cx.appendChild(q); }); o.appendChild(cx);
+      o.appendChild(rico('div', 'cena', 'Falta vender: ' + reais(a) + ' − ' + reais(b) + ' = **' + reais(f) + '**')); o.appendChild(rico('div', 'cena', 'Por dia: ' + reais(f) + ' ÷ ' + c + ' dias = **' + reais(Math.round(f / c)) + '**')); o.appendChild(rico('div', 'cena', 'Por vendedora: ' + reais(Math.round(f / c)) + ' ÷ ' + d + ' = **' + reais(Math.round(f / c / d)) + '**'));
+    }
+  }
+  function telaMais() {
+    var r = raiz(); titulo(r, 'Mais');
+    function item(t, s, f) { r.appendChild(etapa('•', t, s, '', f)); }
+    item('Manual da Gerente', 'As regras, com busca', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); });
+    item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
+    item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
+    item('Para ouvir no caminho', 'As aulas em áudio', telaOuvir);
+    item('Vídeos', 'Todos, num lugar só', telaVideos);
+    item('Simulador', 'Refaça qualquer treino', telaSimulador);
+    if (D.eu.rede) item('Painel', 'Quem está no curso, notas e convites', telaPainel);
+    r.appendChild(botao('Ir para o app de treino', 'leve', voltarAoApp)); r.appendChild(botao('Não sou eu', 'leve', naoSouEu));
+  }
+  function telaOuvir() {
+    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Para ouvir no caminho');
+    D.dias.forEach(function (d) { var id = 'a' + ('0' + d.n).slice(-2); if (!D.midia[id] || !aberto(d.n)) return; r.appendChild(el('h2', 's', d.n + '. ' + d.t)); tocador(r, id, d.t, function () { if (!(E.feito[d.n] || {}).ouviu) registrar('ouviu', d.n); }); });
+  }
+  function telaVideos() {
+    var r = raiz(), n = 0; volta(r, 'Mais', telaMais); titulo(r, 'Vídeos');
+    Object.keys(D.videos).forEach(function (id) { if (!D.midia[id]) return; n++; r.appendChild(el('h2', 's', D.videos[id])); tocador(r, id, D.videos[id], function () {}); });
+    if (!n) r.appendChild(el('p', 'sub', 'Ainda não há vídeo aqui.'));
+  }
+  function telaSimulador() {
+    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Simulador', 'Errar aqui não custa nada.');
+    D.dias.forEach(function (d) { (d.tr || []).forEach(function (id) { var t = treino(id), ab = aberto(d.n); r.appendChild(etapa(E.treinos[id] != null ? E.treinos[id] + '%' : String(d.n), t.nome, ab ? t.sobre : 'Abre no dia ' + d.n, E.treinos[id] != null ? 'ok' : '', ab ? function () { telaTreino(t, telaSimulador, function (n, x) { registrar('treino', d.n, id, n, x); }); } : null)); }); });
+  }
+
+  // ---------------------------------------------------------------- prova
+  function telaProva(v) {
+    var r = raiz(true); volta(r, 'Voltar', v); titulo(r, 'A prova', '20 questões. Passa com 14. Sem consulta.'); E.provas.forEach(function (p) { r.appendChild(el('div', p.n >= 14 ? 'bom' : 'aviso', 'Versão ' + p.v + ': ' + p.n + ' de 20')); });
+    r.appendChild(botao('Começar a prova', 'laranja', function () { chamar('gerenteProva', null, function (p) { if (!p.ok) { telaErro(r, msgErro(p), v, 'Voltar'); return; } fazerProva(p, v); }); }));
+  }
+  function fazerProva(p, v) {
+    var qs = p.q.map(function (q) { return { q: q, o: misturar([0, 1, 2, 3]) }; }), R = {}, i = 0, ini = Date.now();
+    function mostra() {
+      var r = raiz(true), x = qs[i]; r.appendChild(el('p', 'sub', 'Questão ' + (i + 1) + ' de ' + qs.length)); barrinha(r, Object.keys(R).length, qs.length); r.appendChild(rico('div', 'perg', x.q.e));
+      x.o.forEach(function (o) { var b = botao(x.q.a[o], 'op' + (R[x.q.id] === o ? ' on' : ''), function () { R[x.q.id] = o; [].forEach.call(r.querySelectorAll('.op'), function (y) { y.className = 'op'; }); b.className = 'op on'; }); r.appendChild(b); });
+      var c = el('div', 'par'); if (i) c.appendChild(botao('← Anterior', 'leve', function () { i--; mostra(); })); if (i < qs.length - 1) c.appendChild(botao('Próxima →', '', function () { i++; mostra(); })); r.appendChild(c);
+      if (i === qs.length - 1) r.appendChild(botao('Entregar a prova', 'laranja', function () {
+        var falta2 = qs.filter(function (y) { return R[y.q.id] == null; }); if (falta2.length) { i = qs.indexOf(falta2[0]); mostra(); return; }
+        chamar('gerenteCorrigir', { v: p.v, r: R, min: Math.round((Date.now() - ini) / 60000) }, function (c2) {
+          if (!c2.ok) { r.appendChild(el('div', 'erro', msgErro(c2))); return; }
+          aplicar([Date.now(), 'prova', 17, c2.v, c2.acertos, null]); var z = raiz(true); titulo(z, c2.passou ? 'Você passou' : 'Ainda não'); z.appendChild(el('div', 'grande', c2.acertos + ' de ' + c2.total));
+          if (c2.revisar.length) { z.appendChild(el('h2', 's', 'Releia estes pontos')); c2.revisar.forEach(function (o) { var l = el('div', 'ap-li', '• ' + o + '  '); l.appendChild(linksManual((o.match(/Cap\.[^—]*/g) || []).join(' '))); z.appendChild(l); }); }
+          if (!c2.passou) z.appendChild(el('div', 'aviso', c2.v === 'A' ? 'Releia e faça a Versão B.' : 'A supervisora combina com você o que treinar.')); z.appendChild(botao('Continuar', 'laranja', v));
+        });
+      }));
+    }
+    mostra();
+  }
+
+  // ---------------------------------------------------------------- supervisao e Diretoria
+  function telaPainel() {
+    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Painel do curso');
+    chamar('gerentePainel', null, function (p) {
+      if (!p.ok) { telaErro(r, msgErro(p), telaPainel); return; }
+      if (!p.pessoas.length) r.appendChild(el('p', 'sub', 'Ninguém convidado ainda.'));
+      p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + x.dias + ' de 22 dias' + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : ''), x.dias >= 22 ? 'ok' : '', function () { telaPessoa(x); })); });
+      r.appendChild(el('h2', 's', 'Convidar')); var s = el('select', 'cx'); s.setAttribute('aria-label', 'Pessoa');
+      p.equipe.forEach(function (e, i) { var o = el('option', '', e.nome + ' · ' + e.loja + ' · ' + e.papel); o.value = i; s.appendChild(o); }); r.appendChild(s);
+      r.appendChild(botao('Dar acesso ao curso', '', function () { var e = p.equipe[s.value]; if (!e) return; chamar('gerenteConvidar', { loja: e.loja, nome: e.nome, ativo: true }, function (c) { if (c.ok) telaPainel(); else r.appendChild(el('div', 'erro', msgErro(c))); }); }));
+    });
+  }
+  function telaPessoa(x) {
+    var r = raiz(); volta(r, 'Painel', telaPainel); titulo(r, x.nome, x.loja + ' · ' + x.dias + ' de 22 dias');
+    chamar('gerentePessoa', { loja: x.loja, nome: x.nome }, function (p) {
+      if (!p.ok) { telaErro(r, msgErro(p), telaPainel, 'Voltar'); return; }
+      r.appendChild(el('h2', 's', 'Registrar avaliação')); var s = el('select', 'cx'), n = el('input', 'cx'), ob = el('textarea', 'cx'), tz = el('div'), av = el('div'), faltou = {}; s.setAttribute('aria-label', 'O que foi avaliado'); n.placeholder = 'Nota'; n.setAttribute('inputmode', 'numeric'); ob.placeholder = 'Um acerto e um ajuste (opcional)';
+      D.simulacoes.forEach(function (t, i) { var o = el('option', '', 'Simulação ' + (i + 1) + ': ' + t); o.value = 's' + (i + 1); s.appendChild(o); }); [['p', 'Prática técnica (0 a 4)'], ['t', 'Os 13 pontos']].forEach(function (y) { var o = el('option', '', y[1]); o.value = y[0]; s.appendChild(o); });
+      D.treze.forEach(function (t, i) { var b = botao('✓ ' + t, 'op sim', function () { faltou[i] = !faltou[i]; b.className = 'op ' + (faltou[i] ? 'nao' : 'sim'); b.textContent = (faltou[i] ? '✗ ' : '✓ ') + t; }); tz.appendChild(b); });
+      function troca() { var t = s.value === 't'; tz.style.display = t ? '' : 'none'; n.style.display = t ? 'none' : ''; } s.addEventListener('change', troca); troca();
+      [s, n, tz, ob].forEach(function (y) { y.style.marginTop = '8px'; r.appendChild(y); });
+      r.appendChild(botao('Guardar', '', function () {
+        var t = s.value.charAt(0), f = Object.keys(faltou).filter(function (i) { return faltou[i]; }).map(Number), nota = t === 't' ? 13 - f.length : numero(n.value);
+        chamar('gerenteAvaliar', { loja: x.loja, nome: x.nome, tipo: { s: 'simulacao', p: 'pratica', t: 'treze' }[t], item: s.value.slice(1), nota: nota, faltou: f, obs: ob.value }, function (c) { av.textContent = ''; av.appendChild(el('div', c.ok ? 'bom' : 'erro', c.ok ? 'Guardado. Ela já vê no app.' : 'Confira a nota.')); });
+      })); r.appendChild(av);
+      r.appendChild(el('h2', 's', 'O que ela fez')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia' };
+      l.filter(function (e) { return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
+        var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' ? ' ' + e[3] : '') + (e[2] ? ' · dia ' + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' ? e[4] + '%' : e[4]) : '')));
+        if (e[1] === 'missao' && e[5]) { var ds = D.dias[e[2] - 1], m = ds ? (ds.m || D.conduzir) : null; Object.keys(e[5]).forEach(function (k) { var c2 = m && m.c.filter(function (y) { return y.id === k; })[0], y = e[5][k]; t.appendChild(rico('div', 'c', '**' + (c2 ? c2.r : k) + ':** ' + (y === true ? 'sim' : y === false ? 'não' : y))); }); }
+        c.appendChild(t); r.appendChild(c);
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- comeco
+  function carregar() {
+    var r = raiz(true); r.appendChild(el('p', 'sub', 'Abrindo o curso…'));
+    if (!CODIGO) { telaErro(raiz(true), ERROS.sem_codigo, voltarAoApp, 'Entrar pelo app'); return; }
+    chamar('gerenteInicio', null, function (d) {
+      if (!d.ok) { telaErro(raiz(true), msgErro(d), d.erro === 'nao_convidada' ? voltarAoApp : carregar, d.erro === 'nao_convidada' ? 'Voltar ao app' : ''); return; }
+      D = d; E = estadoVazio(); D.ev.forEach(aplicar);
+      NOMEFILA = 'rdoteste_ger_fila_' + liso(D.eu.loja + D.eu.nome).replace(/[^a-z0-9]/g, '');
+      try { FILA = JSON.parse(guardado(NOMEFILA) || '[]'); } catch (e) { FILA = []; }
+      FILA.forEach(function (e) { aplicar([e.q, e.t, e.d, e.k, e.n, e.x]); }); enviar();
+      var m = location.hash.match(/^#(dia|aba)-(\w+)$/); if (m && m[1] === 'dia' && D.dias[m[2] - 1] && aberto(Number(m[2]))) { telaDia(D.dias[m[2] - 1]); return; }
+      telaCurso();
+    });
+  }
+  window.addEventListener('online', enviar);
+  carregar();
+})();
+</script>
+</body>
+</html>
