@@ -330,6 +330,7 @@
         var f = el('div', 'ap-fig');
         if (b.x) f.appendChild(el('div', 'ap-fig-t', b.x));
         b.imgs.forEach(function (im) {
+          if (im.m) { var alvo = el('div', 'sub', 'Abrindo a figura…'); f.appendChild(alvo); pegarMidia(im.m, 'Abrindo a figura…', function (u) { alvo.textContent = u ? '' : 'A figura não abriu.'; if (!u) return; var g = el('img'); g.src = u; g.alt = b.x || 'Figura'; g.style.width = '100%'; g.style.borderRadius = '10px'; alvo.appendChild(g); }); return; }
           f.appendChild(figuraDoDrive(im.id, im.leg || b.x));
           if (im.leg) f.appendChild(el('div', 'ap-leg', im.leg));
         });
@@ -489,6 +490,7 @@
   function nomeTexto(peca, cap) {
     if (peca === 'manual') return 'Manual, cap. ' + cap + ': ' + D.indice.manual[cap];
     if (peca === 'pop') return 'POP: ' + D.indice.pop[cap];
+    if (peca === 'tecnica') return D.indice.tecnica[cap];
     return 'Aula escrita: ' + D.indice.trilha[cap];
   }
   function abrirTexto(peca, cap, achar) {
@@ -972,6 +974,7 @@
     var ant = semana ? E.semana[d] : E.missoes[d.n]; if (ant && !(ant.x && ant.x.adiada)) r.appendChild(el('div', 'bom', 'Você já fez esta missão. Pode refazer quando quiser.'));
     if (!semana && !d.cond && !/é gerente|com a gerente/.test(m.p.join(' '))) r.appendChild(el('p', 'sub', 'Ainda não é gerente? Combine antes com a gerente da loja e faça com ela ao lado.'));
     m.p.forEach(function (p, i) { r.appendChild(rico('div', 'ap-li', '**' + (i + 1) + '.** ' + p)); });
+    if (m.tec) { r.appendChild(el('p', 'sub', 'Antes de ir, leia o passo a passo:')); m.tec.forEach(function (k) { r.appendChild(botao(D.indice.tecnica[k], 'leve', function () { abrirTexto('tecnica', k); })); }); }
     if (/Folhas para imprimir/.test(m.p.join(' '))) r.appendChild(botao('Abrir as folhas para imprimir', 'leve', function () { telaFolhas(function () { telaMissao(d, m, v, semana); }, 'Missão'); }));
     if (m.abre) r.appendChild(botao('Abrir o Meu dia', 'leve', function () { ABA = 'meudia'; telaMeuDia(); }));
     r.appendChild(el('h2', 's', 'Quando terminar, escreva aqui'));
@@ -1086,6 +1089,7 @@
     item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
     item('Folhas para imprimir', 'Cartão da reunião, pendências, conversas e combinados', function () { telaFolhas(); });
     item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
+    item('Mão na massa', 'Medir, conferir no lensômetro e ajustar no rosto', function () { folha('Mão na massa', function (c) { Object.keys(D.indice.tecnica).forEach(function (k) { c.appendChild(botao(D.indice.tecnica[k], 'op', function () { abrirTexto('tecnica', k); })); }); }); });
     item('Para ouvir no caminho', 'As aulas em áudio', telaOuvir);
     item('Vídeos', 'Todos, num lugar só', telaVideos);
     item('Simulador', 'Refaça qualquer treino', telaSimulador);
