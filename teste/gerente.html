@@ -957,7 +957,7 @@
     promissoria: function (v) { return v.reg < v.venc ? [0, 'promissoria'] : [1, 'promissoria_ok']; },
     desconto: function (v) { return v.mot < v.mais ? [0, 'desconto'] : [1, 'desconto_ok']; },
     medida: function (v) { return v.mm > D.lim.mm ? [0, 'medida'] : [1, 'medida_ok']; },
-    mao: function (v) { return v.grau && v.reta && v.lig ? [1, 'mao_ok'] : [0, 'mao']; },
+    mao: function (v) { return v.grau && v.reta && v.fio && v.lig ? [1, 'mao_ok'] : [0, 'mao']; },
     alvara: function (v) { return diasAte(v.vence) < D.lim.vence ? [0, 'alvara_vence'] : v.min > D.lim.papel ? [0, 'alvara_tempo'] : [1, 'alvara_ok']; },
     pendencia: function (v) { return v.comp < v.pend ? [0, 'pendencia'] : [1, 'pendencia_ok']; },
     ensino: function (v) { return v.soz ? [1, 'ensino_ok'] : [0, 'ensino']; },
