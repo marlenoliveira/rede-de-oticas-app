@@ -1184,6 +1184,7 @@
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Painel do curso');
     chamar('gerentePainel', null, function (p) {
       if (!p.ok) { telaErro(r, msgErro(p), telaPainel); return; }
+      var sp = el('details'); sp.appendChild(el('summary', '', 'A parte da supervisora, dia por dia')); ['**Depois dos dias 5, 12 e 16:** uma conversa de 10 minutos. As perguntas estão no Caderno da Supervisora.', '**Dias 11, 12 e 17:** combinar quem fica ao lado dela no lensômetro, no calor e na medida difícil.', '**Dias 16 e 17:** as seis simulações, três em cada dia. No 17, também a prática técnica.', '**Dias 22 e 90:** os 13 pontos, vendo ela trabalhar.', 'Toda nota se registra aqui: toque no nome dela.'].forEach(function (x) { sp.appendChild(rico('div', 'ap-li', x)); }); r.appendChild(sp);
       if (!p.pessoas.length) r.appendChild(el('p', 'sub', 'Ninguém convidado ainda.'));
       p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + x.dias + ' de 22 dias' + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : ''), x.dias >= 22 ? 'ok' : '', function () { telaPessoa(x); })); });
       r.appendChild(el('h2', 's', 'Convidar')); var s = el('select', 'cx'); s.setAttribute('aria-label', 'Pessoa');
