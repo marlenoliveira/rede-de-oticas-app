@@ -197,6 +197,8 @@
     sem_codigo: 'Entre primeiro no app com o seu código.',
     aprovada: 'Você já passou na prova.',
     prova_supervisora: 'Você já fez as duas versões da prova. Agora, a supervisora combina com você o que treinar.',
+    prova_fechada: 'A prova ainda está fechada. Ela abre quando a supervisora liberar, depois das seis simulações.',
+    falta_simulacao: 'Registre a nota das seis simulações antes de liberar a prova.',
     prova_expirada: 'Esta prova não vale mais. Abra de novo.',
     midia_desconhecida: 'Este arquivo ainda não está no app.',
     falha_no_servidor: 'O servidor falhou agora. Tente de novo em alguns segundos.',
@@ -395,7 +397,7 @@
 
   // ---------------------------------------------------------------- o que a pessoa ja fez
   var VENCE = [1, 3, 7, 14], FILA = [], enviando = false, NOMEFILA = '';
-  function estadoVazio() { return { feito: {}, treinos: {}, cx: {}, sim: {}, provas: [], pratica: null, treze: null, faltou: [], missoes: {}, semana: {}, inicio: false }; }
+  function estadoVazio() { return { feito: {}, treinos: {}, cx: {}, sim: {}, provas: [], liberada: false, pratica: null, treze: null, faltou: [], missoes: {}, semana: {}, inicio: false }; }
   /** Relembre: errou, volta amanha; acertou de novo, volta em 3, 7 e 14 dias. Acertou de primeira: volta em 7 e em 14. */
   function caixas(x, quando) {
     Object.keys(x || {}).forEach(function (k) {
@@ -420,7 +422,8 @@
     else if (t === 'simulacao') E.sim[k] = n;
     else if (t === 'pratica') E.pratica = n;
     else if (t === 'treze') { E.treze = n; E.faltou = (x && x.faltou) || []; }
-    else if (t === 'prova') E.provas.push({ v: k, n: n });
+    else if (t === 'liberou') E.liberada = true;
+    else if (t === 'prova') { E.provas.push({ v: k, n: n }); E.liberada = false; }
   }
   function registrar(t, d, k, n, x) {
     var e = { i: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), t: t, d: d, k: k || '', n: n == null ? null : n, x: x || null, q: Date.now() };
@@ -894,12 +897,12 @@
       passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : 'A missão de hoje', function () { telaMissao(d, d.m, v); });
       var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, '', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c + (parteDo(d, c) ? ' (uma parte)' : ''); }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
     }
-    if (d.prova) r.appendChild(etapa('?', 'A prova', E.provas.length ? 'Última nota: ' + E.provas[E.provas.length - 1].n + ' de 20' : '20 questões, sem consulta', '', function () { telaProva(v); }));
     if (d.av) {
       var a = el('div', 'cena'); a.appendChild(el('b', '', 'Com a supervisora')); r.appendChild(a);
-      if (d.av < 3) { [0, 1, 2].forEach(function (j) { var k = j + (d.av === 2 ? 3 : 0), s = E.sim[k + 1]; a.appendChild(el('div', '', (s != null ? (s >= 8 ? '✓ ' : '• ') + s + '/10 · ' : '○ ') + D.simulacoes[k])); }); if (d.av === 2) a.appendChild(el('div', '', (E.pratica != null ? (E.pratica >= 4 ? '✓ ' : '• ') + E.pratica + '/4 · ' : '○ ') + 'Prática técnica')); a.appendChild(el('p', 'sub', 'Ela faz o outro papel e registra a nota. Menos de 8: treine e refaça só aquela.')); }
+      if (d.av < 3) { [0, 1, 2].forEach(function (j) { var k = j + (d.av === 2 ? 3 : 0), s = E.sim[k + 1]; a.appendChild(el('div', '', (s != null ? (s >= 8 ? '✓ ' : '• ') + s + '/10 · ' : '○ ') + D.simulacoes[k])); }); if (d.av === 2) a.appendChild(el('div', '', (E.pratica != null ? (E.pratica >= 5 ? '✓ ' : '• ') + E.pratica + '/5 · ' : '○ ') + 'Prática técnica')); a.appendChild(el('p', 'sub', 'Ela faz o outro papel e registra a nota. Menos de 8: treine e refaça só aquela.')); }
       else { D.treze.forEach(function (p, j) { a.appendChild(el('div', '', (E.treze == null ? '○ ' : E.faltou.indexOf(j) > -1 ? '• ' : '✓ ') + p)); }); a.appendChild(el('p', 'sub', E.treze === 13 ? 'Os 13 certos. Falta o “sim” da Diretoria.' : 'Ela marca os 13 pontos vendo você fazer.')); }
     }
+    if (d.prova) r.appendChild(etapa('?', 'A prova', (E.provas.length ? 'Última nota: ' + E.provas[E.provas.length - 1].n + ' de 20' : '20 questões, sem consulta') + (provaFechada() ? ' · abre quando a supervisora liberar' : ''), '', function () { telaProva(v); }));
     if (!falta(d).length) {
       if (!f.ok) { registrar('dia', d.n); parabens(d); return; }
       var pr = D.dias[d.n]; if (pr) r.appendChild(botao('Ir para o dia ' + pr.n + ': ' + pr.t, 'laranja', function () { telaDia(pr); }));
@@ -958,7 +961,7 @@
     alvara: function (v) { return diasAte(v.vence) < D.lim.vence ? [0, 'alvara_vence'] : v.min > D.lim.papel ? [0, 'alvara_tempo'] : [1, 'alvara_ok']; },
     pendencia: function (v) { return v.comp < v.pend ? [0, 'pendencia'] : [1, 'pendencia_ok']; },
     ensino: function (v) { return v.soz ? [1, 'ensino_ok'] : [0, 'ensino']; },
-    quatro: function (v) { return v.q4 >= 4 ? [1, 'quatro_ok'] : [0, 'quatro']; },
+    cinco: function (v) { return v.q5 >= 5 ? [1, 'cinco_ok'] : [0, 'cinco']; },
     caixasemana: function (v) { return v.sem > 0 || v.dias < 5 ? [0, 'caixasemana'] : [1, 'caixa_ok']; },
     texto: function () { return [1, 'texto_ok']; }
   };
@@ -977,8 +980,8 @@
   function telaAvaliacao() {
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'O que vão avaliar', 'Sem surpresa: é isto. Não deu certo num ponto? Você treina e refaz só aquele.');
     r.appendChild(el('h2', 's', 'Dias 16 e 17: seis simulações')); D.simulacoes.forEach(function (t, i) { r.appendChild(el('div', 'ap-li', (i + 1) + '. ' + t)); }); r.appendChild(el('p', 'sub', 'A supervisora faz o outro papel. Passa com 8 de 10 em cada uma.'));
-    r.appendChild(el('h2', 's', 'Dia 17: a prática técnica')); r.appendChild(el('p', '', 'Medir as quatro armações difíceis, achar os erros de uma OS, alinhar com calor uma armação de treino e ligar para o laboratório.'));
-    r.appendChild(el('h2', 's', 'Dia 17: a prova')); r.appendChild(el('p', '', '20 questões, sem consulta. Passa com 14.'));
+    r.appendChild(el('h2', 's', 'Dia 17: a prática técnica')); r.appendChild(el('p', '', 'Medir as quatro armações difíceis, achar os erros de uma OS, conferir um óculos no lensômetro, alinhar com calor uma armação de treino e ligar para o laboratório.'));
+    r.appendChild(el('h2', 's', 'Dia 17: a prova')); r.appendChild(el('p', '', 'Abre quando a supervisora liberar, depois das seis simulações. 20 questões, sem consulta. Passa com 14.'));
     r.appendChild(el('h2', 's', 'Dia 22: os 13 pontos, na loja')); D.treze.forEach(function (t, i) { r.appendChild(el('div', 'ap-li', (i + 1) + '. ' + t)); }); r.appendChild(el('p', 'sub', 'A supervisora confere, vendo você fazer.'));
   }
   function telaMissao(d, m, v, semana) {
@@ -1068,9 +1071,10 @@
     var r = raiz(); titulo(r, 'Aconteceu agora?', 'Ache a situação e faça o primeiro passo.');
     var i = el('input', 'cx'); i.placeholder = 'Escreva uma palavra: Pix, fiscal, troca…'; i.setAttribute('aria-label', 'Procurar situação'); r.appendChild(i); var l = el('div'); r.appendChild(l);
     function lista() {
-      l.textContent = ''; var q = liso(i.value.trim()), n = 0;
+      l.textContent = ''; var q = liso(i.value.trim()), n = 0, ps = q.split(/[^a-z0-9$]+/).filter(function (p) { return p.length > 1 && !/^(de|da|do|das|dos|na|no|nas|nos|em|com|para|pra|por|um|uma|os|as|ao|que|se|ele|ela|esta|foi|meu|minha|cliente)$/.test(p); }); if (q && !ps.length) ps = [q];
+      function bate(s) { var x = liso(s[0] + ' ' + s[1] + ' ' + (s[3] || '')); return x.indexOf(q) > -1 || ps.every(function (p) { return x.indexOf(p) > -1 || (p.length > 4 && x.indexOf(p.replace(/(es|s|a|o)$/, '')) > -1); }); }
       D.agora.forEach(function (g) {
-        var x = g.l.filter(function (s) { return !q || liso(s[0] + ' ' + s[1]).indexOf(q) > -1; }); if (!x.length) return;
+        var x = g.l.filter(function (s) { return !q || bate(s); }); if (!x.length) return;
         l.appendChild(el('h2', 's', g.g));
         x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
       });
@@ -1156,9 +1160,11 @@
   }
 
   // ---------------------------------------------------------------- prova
+  function provaFechada() { return !D.eu.aberto && !E.liberada && E.provas.length < 2 && !E.provas.some(function (p) { return p.n >= 14; }); }
   function telaProva(v) {
     var r = raiz(true); volta(r, 'Voltar', v); titulo(r, 'A prova', '20 questões. Passa com 14. Sem consulta: são decisões do balcão, quando não dá tempo de abrir o Manual.'); E.provas.forEach(function (p) { r.appendChild(el('div', p.n >= 14 ? 'bom' : 'aviso', 'Versão ' + p.v + ': ' + p.n + ' de 20')); });
-    r.appendChild(botao('Começar a prova', 'laranja', function () { chamar('gerenteProva', null, function (p) { if (!p.ok) { telaErro(r, msgErro(p), v, 'Voltar'); return; } fazerProva(p, v); }); }));
+    var fe = provaFechada(); if (fe) r.appendChild(el('div', 'aviso', E.provas.length ? 'A Versão B abre quando a supervisora liberar. Antes, converse com ela sobre os pontos que você errou.' : ERROS.prova_fechada));
+    r.appendChild(botao(fe ? 'Ela já liberou? Começar a prova' : 'Começar a prova', fe ? 'leve' : 'laranja', function () { chamar('gerenteProva', null, function (p) { if (!p.ok) { telaErro(r, fe && p.erro === 'prova_fechada' ? 'Ela ainda não liberou. Fale com ela: é no Painel, no seu nome.' : msgErro(p), v, 'Voltar'); return; } fazerProva(p, v); }); }));
   }
   function fazerProva(p, v) {
     var qs = p.q.map(function (q) { return { q: q, o: misturar([0, 1, 2, 3]) }; }), R = {}, i = 0, ini = Date.now();
@@ -1172,7 +1178,7 @@
           if (!c2.ok) { r.appendChild(el('div', 'erro', msgErro(c2))); return; }
           aplicar([Date.now(), 'prova', 17, c2.v, c2.acertos, null]); var z = raiz(true); titulo(z, c2.passou ? 'Você passou' : 'Ainda não'); z.appendChild(el('div', 'grande', c2.acertos + ' de ' + c2.total));
           if (c2.revisar.length) { z.appendChild(el('h2', 's', 'Releia estes pontos')); c2.revisar.forEach(function (o) { var l = el('div', 'ap-li', '• ' + o + '  '); l.appendChild(linksManual((o.match(/Cap\.[^—]*/g) || []).join(' '))); z.appendChild(l); }); }
-          if (!c2.passou) z.appendChild(el('div', 'aviso', c2.v === 'A' ? 'Releia e faça a Versão B.' : 'A supervisora combina com você o que treinar.')); z.appendChild(botao('Continuar', 'laranja', v));
+          if (!c2.passou) z.appendChild(el('div', 'aviso', c2.v === 'A' ? 'Releia e converse com a supervisora. Depois, ela libera a Versão B.' : 'A supervisora combina com você o que treinar.')); z.appendChild(botao('Continuar', 'laranja', v));
         });
       }));
     }
@@ -1184,9 +1190,9 @@
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Painel do curso');
     chamar('gerentePainel', null, function (p) {
       if (!p.ok) { telaErro(r, msgErro(p), telaPainel); return; }
-      var sp = el('details'); sp.appendChild(el('summary', '', 'A parte da supervisora, dia por dia')); ['**Depois dos dias 5, 12 e 16:** uma conversa de 10 minutos. As perguntas estão no Caderno da Supervisora.', '**Dias 11, 12 e 17:** combinar quem fica ao lado dela no lensômetro, no calor e na medida difícil.', '**Dias 16 e 17:** as seis simulações, três em cada dia. No 17, também a prática técnica.', '**Dias 22 e 90:** os 13 pontos, vendo ela trabalhar.', 'Toda nota se registra aqui: toque no nome dela.'].forEach(function (x) { sp.appendChild(rico('div', 'ap-li', x)); }); r.appendChild(sp);
+      var sp = el('details'); sp.appendChild(el('summary', '', 'A parte da supervisora, dia por dia')); ['**Depois dos dias 5, 12 e 16:** uma conversa de 10 minutos. As perguntas estão no Caderno da Supervisora.', '**Dias 11, 12 e 17:** combinar quem fica ao lado dela no lensômetro, no calor e na medida difícil.', '**Dias 16 e 17:** as seis simulações, três em cada dia. No 17, também a prática técnica.', '**Depois das seis simulações:** liberar a prova. Sem isso, ela não abre.', '**Dias 22 e 90:** os 13 pontos, vendo ela trabalhar.', 'As notas e a prova ficam aqui: toque no nome dela.', 'Não pode nos dias 16, 17 ou 22? Outra supervisora faz no seu lugar, com a mesma folha.'].forEach(function (x) { sp.appendChild(rico('div', 'ap-li', x)); }); r.appendChild(sp);
       if (!p.pessoas.length) r.appendChild(el('p', 'sub', 'Ninguém convidado ainda.'));
-      p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + x.dias + ' de 22 dias' + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : ''), x.dias >= 22 ? 'ok' : '', function () { telaPessoa(x); })); });
+      p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + x.dias + ' de 22 dias' + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : '') + (x.pv === 'liberar' ? ' · falta liberar a prova' : x.pv === 'aberta' ? ' · prova liberada' : ''), x.dias >= 22 ? 'ok' : '', function () { telaPessoa(x); })); });
       r.appendChild(el('h2', 's', 'Convidar')); var s = el('select', 'cx'); s.setAttribute('aria-label', 'Pessoa');
       p.equipe.forEach(function (e, i) { var o = el('option', '', e.nome + ' · ' + e.loja + ' · ' + e.papel); o.value = i; s.appendChild(o); }); r.appendChild(s);
       r.appendChild(botao('Dar acesso ao curso', '', function () { var e = p.equipe[s.value]; if (!e) return; chamar('gerenteConvidar', { loja: e.loja, nome: e.nome, ativo: true }, function (c) { if (c.ok) telaPainel(); else r.appendChild(el('div', 'erro', msgErro(c))); }); }));
@@ -1197,17 +1203,28 @@
     chamar('gerentePessoa', { loja: x.loja, nome: x.nome }, function (p) {
       if (!p.ok) { telaErro(r, msgErro(p), telaPainel, 'Voltar'); return; }
       r.appendChild(el('h2', 's', 'Registrar avaliação')); var s = el('select', 'cx'), n = el('input', 'cx'), ob = el('textarea', 'cx'), tz = el('div'), av = el('div'), faltou = {}; s.setAttribute('aria-label', 'O que foi avaliado'); n.placeholder = 'Nota'; n.setAttribute('inputmode', 'numeric'); ob.placeholder = 'Um acerto e um ajuste (opcional)';
-      D.simulacoes.forEach(function (t, i) { var o = el('option', '', 'Simulação ' + (i + 1) + ': ' + t); o.value = 's' + (i + 1); s.appendChild(o); }); [['p', 'Prática técnica (0 a 4)'], ['t', 'Os 13 pontos']].forEach(function (y) { var o = el('option', '', y[1]); o.value = y[0]; s.appendChild(o); });
+      D.simulacoes.forEach(function (t, i) { var o = el('option', '', 'Simulação ' + (i + 1) + ': ' + t); o.value = 's' + (i + 1); s.appendChild(o); }); [['p', 'Prática técnica (0 a 5)'], ['t', 'Os 13 pontos']].forEach(function (y) { var o = el('option', '', y[1]); o.value = y[0]; s.appendChild(o); });
       D.treze.forEach(function (t, i) { var b = botao('✓ ' + t, 'op sim', function () { faltou[i] = !faltou[i]; b.className = 'op ' + (faltou[i] ? 'nao' : 'sim'); b.textContent = (faltou[i] ? '✗ ' : '✓ ') + t; }); tz.appendChild(b); });
       function troca() { var t = s.value === 't'; tz.style.display = t ? '' : 'none'; n.style.display = t ? 'none' : ''; } s.addEventListener('change', troca); troca();
       [s, n, tz, ob].forEach(function (y) { y.style.marginTop = '8px'; r.appendChild(y); });
       r.appendChild(botao('Guardar', '', function () {
         var t = s.value.charAt(0), f = Object.keys(faltou).filter(function (i) { return faltou[i]; }).map(Number), nota = t === 't' ? 13 - f.length : numero(n.value);
-        chamar('gerenteAvaliar', { loja: x.loja, nome: x.nome, tipo: { s: 'simulacao', p: 'pratica', t: 'treze' }[t], item: s.value.slice(1), nota: nota, faltou: f, obs: ob.value }, function (c) { av.textContent = ''; av.appendChild(el('div', c.ok ? 'bom' : 'erro', c.ok ? 'Guardado. Ela já vê no app.' : 'Confira a nota.')); });
+        chamar('gerenteAvaliar', { loja: x.loja, nome: x.nome, tipo: { s: 'simulacao', p: 'pratica', t: 'treze' }[t], item: s.value.slice(1), nota: nota, faltou: f, obs: ob.value }, function (c) { av.textContent = ''; av.appendChild(el('div', c.ok ? 'bom' : 'erro', c.ok ? 'Guardado. Ela já vê no app.' : 'Confira a nota.')); if (c.ok && t === 's') chamar('gerentePessoa', { loja: x.loja, nome: x.nome }, function (c2) { if (c2.ok) caixaProva(c2.prova); }); });
       })); r.appendChild(av);
-      r.appendChild(el('h2', 's', 'O que ela fez')); r.appendChild(el('p', 'sub', 'Nos dias 11, 12 e 17, ela teve alguém ao lado. Pergunte a essa pessoa: ela fez sozinha, e ficou certo?')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia' };
+      var cp = el('div'); r.appendChild(el('h2', 's', 'A prova')); r.appendChild(cp);
+      function caixaProva(z) {
+        cp.textContent = '';
+        cp.appendChild(el('p', '', z.s === 'passou' ? 'Ela passou.' : z.s === 'duas' ? 'Ela fez as duas versões e não passou. Combine com ela o que treinar.' : z.s === 'aberta' ? 'A Versão ' + z.v + ' está liberada. Ela já pode fazer.'
+          : z.s === 'simulacoes' ? 'Fechada. Antes de liberar, falta a nota ' + (z.faltam.length === 1 ? 'da simulação ' : 'das simulações ') + z.faltam.join(', ') + '.' : z.v === 'A' ? 'As seis simulações têm nota. Agora, libere a prova.' : 'Ela não passou na Versão A. Converse sobre os pontos abaixo e libere a Versão B.'));
+        z.rever.forEach(function (o) { cp.appendChild(el('div', 'ap-li', '• ' + o)); });
+        if (z.s === 'liberar') cp.appendChild(botao(z.v === 'A' ? 'Liberar a prova' : 'Liberar a Versão B', 'laranja', function () {
+          chamar('gerenteLiberar', { loja: x.loja, nome: x.nome }, function (c) { if (c.ok) caixaProva({ s: 'aberta', v: c.v, faltam: [], rever: [] }); else cp.appendChild(el('div', 'erro', msgErro(c))); });
+        }));
+      }
+      caixaProva(p.prova);
+      r.appendChild(el('h2', 's', 'O que ela fez')); r.appendChild(el('p', 'sub', 'Nos dias 11, 12 e 17, ela teve alguém ao lado. Pergunte a essa pessoa: ela fez sozinha, e ficou certo?')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', liberou: 'Prova liberada, versão', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia' };
       l.filter(function (e) { return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
-        var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' ? ' ' + e[3] : '') + (e[2] ? ' · dia ' + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : e[3] === 'adiada' ? 'ficou para quando acontecer' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' ? e[4] + '%' : e[4]) : '')));
+        var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' || e[1] === 'prova' || e[1] === 'liberou' ? ' ' + e[3] : '') + (e[2] ? ' · dia ' + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : e[3] === 'adiada' ? 'ficou para quando acontecer' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' ? e[4] + '%' : e[4]) : '')));
         if (e[1] === 'missao' && e[5] && e[3] !== 'adiada') { var ds = D.dias[e[2] - 1], m = ds ? (ds.m || D.conduzir) : null; Object.keys(e[5]).forEach(function (k) { var c2 = m && m.c.filter(function (y) { return y.id === k; })[0], y = e[5][k]; t.appendChild(rico('div', 'c', '**' + (c2 ? c2.r : k) + ':** ' + (y === true ? 'sim' : y === false ? 'não' : y))); }); }
         c.appendChild(t); r.appendChild(c);
       });
