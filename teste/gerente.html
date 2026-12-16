@@ -31,6 +31,7 @@
   button.laranja { background: var(--laranja); border-color: var(--laranja); }
   button.verde { background: var(--verde); border-color: var(--verde); }
   button:disabled { opacity: .5; }
+  a.bt { display: block; box-sizing: border-box; width: 100%; min-height: 56px; padding: 16px 18px; margin: 10px 0; border-radius: 14px; background: var(--laranja); color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
   a.botao { display: block; text-align: center; text-decoration: none; font-weight: 800; min-height: 56px; box-sizing: border-box;
     padding: 14px 18px; border-radius: 14px; border: 2px solid var(--azul); color: var(--azul); background: #fff; margin: 8px 0; }
   /* Barra de cima: de quem e esta tela */
@@ -699,7 +700,7 @@
       r.appendChild(c); r.appendChild(v);
     },
     fala: function (r, s, cont) {
-      r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Fale em voz alta, como na loja. Pode gravar e se ouvir: a gravação fica só neste aparelho e some quando você sai.'));
+      r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Fale em voz alta, como na loja. Tem uma colega por perto? Peça a ela para ouvir e conferir com você. Pode também gravar e se ouvir: a gravação fica só neste aparelho e some quando você sai.'));
       var g = el('div'), dep = el('div'); r.appendChild(g); gravador(g); r.appendChild(botao('Já falei. Conferir', '', function () {
         this.disabled = true; dep.appendChild(el('div', 'perg', 'O que a sua fala teve?'));
         var marcados = {};
@@ -876,7 +877,7 @@
       treinos();
       passo(f.missao, 'missao', D.conduzir.t, 'No fim do dia, com quem acompanha', function () { telaMissao(d, D.conduzir, v); });
     } else {
-      if (d.n === 1) passo(f.antes, 'antes', D.antes.t, 'Quatro combinados, com a mensagem pronta', function () { telaAntes(v); });
+      if (d.n === 1) passo(f.antes, 'antes', D.antes.t, 'Cinco combinados, com a mensagem pronta', function () { telaAntes(v); });
       if (d.v && D.midia[d.v]) passo(f.viu, 'viu', 'Veja: ' + D.videos[d.v], 'Vídeo', function () { telaVideo(d, v); });
       passo(f.ouviu || f.leu, 'aula', 'Ouça a aula', '4 minutos, ou leia', function () { telaAula(d, v); });
       passo(f.perg != null, 'perg', 'Responda', d.q.length + ' perguntas · 3 min', function () { rodada('Dia ' + d.n + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); });
@@ -971,6 +972,7 @@
     var ant = semana ? E.semana[d] : E.missoes[d.n]; if (ant && !(ant.x && ant.x.adiada)) r.appendChild(el('div', 'bom', 'Você já fez esta missão. Pode refazer quando quiser.'));
     if (!semana && !d.cond && !/é gerente|com a gerente/.test(m.p.join(' '))) r.appendChild(el('p', 'sub', 'Ainda não é gerente? Combine antes com a gerente da loja e faça com ela ao lado.'));
     m.p.forEach(function (p, i) { r.appendChild(rico('div', 'ap-li', '**' + (i + 1) + '.** ' + p)); });
+    if (/Folhas para imprimir/.test(m.p.join(' '))) r.appendChild(botao('Abrir as folhas para imprimir', 'leve', function () { telaFolhas(function () { telaMissao(d, m, v, semana); }, 'Missão'); }));
     if (m.abre) r.appendChild(botao('Abrir o Meu dia', 'leve', function () { ABA = 'meudia'; telaMeuDia(); }));
     r.appendChild(el('h2', 's', 'Quando terminar, escreva aqui'));
     var cs = m.c.map(function (c) {
@@ -1018,7 +1020,7 @@
   function telaMeuDia(dia) {
     var r = raiz(), m = marcasHoje(), dicas = dia && dia.cond ? dia.dicas : 4, total = 0;
     if (dia) volta(r, 'Dia ' + dia.n, function () { telaDia(dia); });
-    titulo(r, 'Meu dia', 'Marque quando ficar pronto. Amanhã, a lista volta em branco. As horas são referência; a ordem é que vale. No dia em que a loja abre às 09:00, comece a lista às 09:00.'); var ct = el('p', 'selo'); r.appendChild(ct);
+    titulo(r, 'Meu dia', 'Marque quando ficar pronto. Amanhã, a lista volta em branco. Aqui é o seu guia: o registro da loja continua nas folhas do balcão. As horas são referência; a ordem é que vale. No dia em que a loja abre às 09:00, comece a lista às 09:00.'); var ct = el('p', 'selo'); r.appendChild(ct);
     function conta() { var n = Object.keys(m).length; ct.textContent = n + ' de ' + total + ' prontos'; ct.className = 'selo' + (n === total ? ' v' : ''); }
     var at = atual(); if (!dia && !D.eu.rede && at && at.n < 18) r.appendChild(el('p', 'sub', 'Ainda no curso? O que você não estudou, veja a gerente fazer. Faça só o que já treinou.'));
     var sd = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()], w = D.semana.dias.filter(function (x) { return x[0] === sd; })[0];
@@ -1057,7 +1059,8 @@
         l.appendChild(el('h2', 's', g.g));
         x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
       });
-      if (!n) { l.appendChild(el('p', 'sub', 'Não achei. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
+      if (!n) { l.appendChild(el('p', 'sub', 'Não achei aqui. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
+      var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui nem no Manual?')); fim.appendChild(rico('span', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
     }
     i.addEventListener('input', lista); lista();
   }
@@ -1081,6 +1084,7 @@
     function item(t, s, f) { r.appendChild(etapa('', t, s, 'sem', f)); }
     item('Manual da Gerente', 'As regras, com busca', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); });
     item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
+    item('Folhas para imprimir', 'Cartão da reunião, pendências, conversas e combinados', function () { telaFolhas(); });
     item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
     item('Para ouvir no caminho', 'As aulas em áudio', telaOuvir);
     item('Vídeos', 'Todos, num lugar só', telaVideos);
@@ -1088,6 +1092,20 @@
     item('O que vão avaliar', 'As simulações, a prática, a prova e os 13 pontos', telaAvaliacao);
     if (D.eu.rede) item('Painel', 'Quem está no curso, notas e convites', telaPainel);
     r.appendChild(botao('Ir para o app de treino', 'leve', voltarAoApp)); r.appendChild(botao('Não sou eu', 'leve', naoSouEu));
+  }
+  function telaFolhas(v, rot) {
+    var r = raiz(); volta(r, rot || 'Mais', v || telaMais); titulo(r, 'Folhas para imprimir');
+    [['Cartão da reunião', 'Imprima uma vez, plastifique e use todo dia.'], ['O mês da gerente', 'As tarefas da semana e do mês, para marcar.'], ['Pendências', 'Tudo o que ficou para depois, com dono e data.'], ['Conversas e combinados', 'Uma folha para cada pessoa da equipe. Fica trancada com você.'], ['Lente de contato', 'Os passos para ensinar o cliente a pôr, tirar e limpar.']].forEach(function (x) { r.appendChild(rico('div', 'ap-li', '**' + x[0] + '.** ' + x[1])); });
+    r.appendChild(el('p', 'sub', 'As folhas do dia (Abertura, Durante o Dia, Fechamento e Resultado do Dia) já ficam no balcão da loja.'));
+    var g = el('div'); r.appendChild(g); r.appendChild(el('p', 'sub', 'Para imprimir, o mais fácil é abrir o app no computador da loja, com o seu código.'));
+    function carregar() {
+      g.textContent = ''; g.appendChild(el('p', 'sub', 'Preparando as folhas…'));
+      pegarMidia('p_folhas', 'Preparando as folhas…', function (u, e) {
+        g.textContent = ''; if (!u) { g.appendChild(el('div', 'aviso', msgErro(e))); g.appendChild(botao('Tentar de novo', '', carregar)); return; }
+        var a = el('a', 'bt laranja', 'Abrir as cinco folhas'); a.href = u; a.download = 'Folhas-da-Gerente.pdf'; a.target = '_blank'; a.rel = 'noopener'; g.appendChild(a);
+      });
+    }
+    carregar();
   }
   function telaOuvir() {
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Para ouvir no caminho');
