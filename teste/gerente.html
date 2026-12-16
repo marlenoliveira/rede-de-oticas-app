@@ -85,6 +85,8 @@
   @media (max-width: 400px) { .ap-tab table { font-size: 14px; } .ap-tab th, .ap-tab td { padding: 6px; } }
   .ap-tab th, .ap-tab td { border: 1px solid var(--linha); padding: 8px; text-align: left; vertical-align: top; }
   .ap-tab th { background: #F3F5F8; }
+  .junto { margin: 10px 0; } .junto .ap-tab { margin: 6px 0 0; } .junto .ap-tab table { table-layout: auto; } .junto td { white-space: nowrap; } .mao .ap-tab td { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 22px; } .mao .ap-tab td:first-child { font-family: inherit; font-size: 15px; } .mao .zero { font-size: .7em; vertical-align: .32em; }
+  .regua { margin: 10px 0; } .regua svg { display: block; width: 100%; max-width: 440px; height: auto; background: #fff; border-radius: 12px; }
   .ap-fig { margin: 14px 0; }
   .ap-fig-t { font-size: 14px; font-weight: 800; color: var(--cinza); margin-bottom: 6px; }
   .ap-leg { font-size: 15px; color: var(--cinza); margin: 2px 0 10px; }
@@ -447,7 +449,7 @@
     var t = ev[1], d = ev[2], k = ev[3], n = ev[4], x = ev[5], f;
     if (t === 'inicio') { E.inicio = true; E.cam = k || 'loja'; return; }
     if (t === 'base') {
-      if (k === 'dia') E.base['d' + d] = 1; else if (k === 'missao') E.base['m' + d] = { ok: n, x: x };
+      if (k === 'dia') E.base['d' + d] = 1; else if (k === 'missao') E.base['m' + d] = { q: ev[0], ok: n, x: x, v: ((E.base['m' + d] || {}).v || 0) + 1 };
       else { E.base[k] = Math.max(E.base[k] || 0, n); delete E.rever[k]; caixas(x, ev[0]); }
       return;
     }
@@ -458,6 +460,7 @@
       Object.keys(q).forEach(function (c) { E.dq[c] = q[c]; }); return;
     }
     if (t === 'padrao') { E.padrao[d] = (x || []).slice(); return; }
+    if (t === 'visto') { var mv = k === 'b' ? E.base['m' + d] : E.missoes[d]; if (mv) { mv.sup = n; mv.obs = (x && x.obs) || ''; } return; }
     if (t === 'acertou') { var a = String(k).match(/^p(\d+)\.(\d)$/); if (a && E.padrao[a[1]]) E.padrao[a[1]][a[2]] = 2; return; }
     f = E.feito[d] || (E.feito[d] = {});
     if (t === 'leu' && k === 'manual') f.leuManual = 1;
@@ -466,7 +469,7 @@
     else if (t === 'perguntas') { f.perg = n; caixas(x, ev[0]); }
     else if (t === 'treino') { if (E.treinos[k] == null || n > E.treinos[k]) E.treinos[k] = n; caixas(x, ev[0]); }
     else if (t === 'relembre') { caixas(x, ev[0]); E.relembrou = diaDe(ev[0]); }
-    else if (t === 'missao') { f.missao = 1; E.missoes[d] = { q: ev[0], ok: n, x: x }; }
+    else if (t === 'missao') { f.missao = 1; E.missoes[d] = { q: ev[0], ok: n, x: x, v: ((E.missoes[d] || {}).v || 0) + (x && x.adiada ? 0 : 1) }; }
     else if (t === 'semana') E.semana[d] = { q: ev[0], x: x };
     else if (t === 'meudia') f.meudia = n;
     else if (t === 'dia') f.ok = ev[0];
@@ -682,7 +685,7 @@
   function decisao(r, it, pronto, ateAcertar) {
     if (it.c) r.appendChild(it.quem ? balao(it.quem, it.c) : rico('div', 'cena', it.c));
     else if (it.quem) r.appendChild(el('span', 'selo', it.quem));
-    r.appendChild(rico('div', 'perg', it.p));
+    if (it.q) junto(r, it.q); r.appendChild(rico('div', 'perg', it.p));
     var cx = el('div'), volta2 = el('div'), primeira = null; r.appendChild(cx); r.appendChild(volta2);
     var bs = (it.fixo ? it.ops : misturar(it.ops)).map(function (o) {
       var b = botao(o[0], 'op', function () { escolher(o, b); }); cx.appendChild(b); return { b: b, o: o };
@@ -714,7 +717,7 @@
     var s = (t.passos || [])[m[3]]; if (!s || s.k !== 'esc') return null;
     var cena = s.c, quem = s.quem;
     for (var i = m[3] - 1; !cena && i >= 0; i--) if (t.passos[i].c) { cena = t.passos[i].c; quem = quem || t.passos[i].quem; }
-    return { k: k, c: cena, quem: quem, p: s.p, ops: s.o, cap: s.cap, cr: s.cr };
+    return { k: k, c: s.q ? s.c : cena, quem: quem, q: s.q, p: s.p, ops: s.o, cap: s.cap, cr: s.cr };
   }
   function perguntaBase(id, i) { var q = (D.baseQ[id] || {})[i]; return q ? { k: 'b.' + id + '.' + i, p: q[0], ops: [[q[1], 1, q[3]]].concat(q[2].map(function (e) { return [e, 0, q[3]]; })) } : null; }
   function casoDo(t, j) { var c = t.casos[j]; return { k: t.id + '.c' + j, p: c[0], fixo: 1, cr: t.cr, ops: t.ops.map(function (o, x) { return [o, x === c[1] ? 1 : 0, c[2]]; }) }; }
@@ -742,15 +745,15 @@
   var PASSO = {
     txt: function (r, s, cont) { r.appendChild(s.quem ? balao(s.quem, s.c) : rico('div', 'cena', s.c)); r.appendChild(botao('Continuar', '', function () { cont(null); })); },
     tab: function (r, s, cont) { if (s.c) r.appendChild(rico('div', 'cena', s.c)); quadro(r, s); r.appendChild(botao('Continuar', '', function () { cont(null); })); },
-    esc: function (r, s, cont) { decisao(r, { c: s.c, quem: s.quem, p: s.p, ops: s.o, cap: s.cap, fixo: s.fixo }, cont, true); },
+    esc: function (r, s, cont) { decisao(r, { c: s.c, quem: s.quem, q: s.q, p: s.p, ops: s.o, cap: s.cap, fixo: s.fixo }, cont, true); },
     num: function (r, s, cont) {
-      if (s.c) r.appendChild(rico('div', 'cena', s.c)); r.appendChild(rico('div', 'perg', s.p));
+      if (s.c) r.appendChild(rico('div', 'cena', s.c)); if (s.q) junto(r, s.q); if (s.regua) r.appendChild(regua(s.regua, s.aviador)); r.appendChild(rico('div', 'perg', s.p));
       var i = el('input', 'cx'), v = el('div'), vez = 0; i.setAttribute('inputmode', 'decimal'); i.placeholder = s.un || 'Digite o número'; i.setAttribute('aria-label', 'Sua conta');
       r.appendChild(i);
       var b = botao('Conferir', '', function () {
         var x = numero(i.value); if (isNaN(x)) { v.textContent = ''; v.appendChild(el('p', 'sub', 'Digite só o número.')); return; }
         vez++; v.textContent = '';
-        var ok = Math.abs(x - s.v) <= Math.max(0.51, Math.abs(s.v) * 0.004);
+        var ok = Math.abs(x - s.v) <= (s.tol || Math.max(0.51, Math.abs(s.v) * 0.004));
         if (ok || vez >= 3) {
           b.disabled = i.disabled = true; v.appendChild(caixaRes(ok, ok ? 'A conta bateu.' : 'O certo é ' + s.v.toLocaleString('pt-BR') + '.', s.r)); v.appendChild(botao('Continuar', '', function () { cont(ok && vez === 1 ? 1 : 0); }));
         } else {
@@ -774,7 +777,7 @@
       r.appendChild(v);
     },
     ach: function (r, s, cont) {
-      if (s.c) r.appendChild(rico('div', 'cena', s.c)); r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Marque todos. Pode ser mais de um.'));
+      if (s.c) r.appendChild(rico('div', 'cena', s.c)); if (s.q) junto(r, s.q); r.appendChild(rico('div', 'perg', s.p)); r.appendChild(el('p', 'sub', 'Marque todos. Pode ser mais de um.'));
       var v = el('div'), l = misturar(s.i).map(function (x) {
         var m = { x: x, on: false }, b = botao(x[0], 'op', function () { m.on = !m.on; b.className = 'op' + (m.on ? ' on' : ''); b.setAttribute('aria-pressed', m.on); }); m.b = b; r.appendChild(b); return m;
       });
@@ -831,6 +834,22 @@
   };
   function caixaRes(ok, t, x) { var f = el('div', 'res' + (ok ? '' : ' ruim')); f.appendChild(el('b', 'h', t)); if (x) f.appendChild(rico('span', '', x)); return f; }
   function quadro(r, s) { desenharTexto(r, [{ t: 'tab', l: s.l }]); if (!s.cab) { var th = r.lastChild.querySelectorAll('th'); [].forEach.call(th, function (x) { x.style.background = '#fff'; x.style.fontWeight = '400'; }); } }
+  /** Quadro que aparece junto da pergunta (a receita, o pedido). Na letra de mao, "~0" e o zero pequeno e alto, que parece o sinal de grau. */
+  function junto(r, q) {
+    var cx = el('div', 'junto' + (q.mao ? ' mao' : '')); cx.appendChild(el('b', '', q.c)); desenharTexto(cx, [{ t: 'tab', l: q.l }]); r.appendChild(cx);
+    if (q.mao) [].forEach.call(cx.querySelectorAll('td'), function (d) { var p = d.textContent.split('~0'); if (p.length > 1) { d.textContent = p[0]; d.appendChild(el('span', 'zero', '0')); } });
+  }
+  /** O aro, a marca da pupila e a regua com o zero na linha do ponto mais baixo do aro. 5 pontos do desenho = 1 mm. */
+  function regua(mm, aviador) {
+    var z = 192, y = z - mm * 5, x = aviador ? 86 : 104, s = '', i, n, f = el('div', 'regua');
+    for (i = 0; i <= 36; i++) { n = i % 10 ? i % 5 ? 9 : 16 : 24; s += '<path d="M208 ' + (z - i * 5) + 'h' + n + '" stroke="#222" stroke-width="' + (i % 5 ? 1 : 1.8) + '"/>' + (i % 5 ? '' : '<text x="' + (i % 10 ? 228 : 236) + '" y="' + (z - i * 5 + 4.5) + '" font-size="' + (i % 10 ? 11 : 14) + '" font-weight="' + (i % 10 ? 400 : 700) + '" fill="#222">' + i + '</text>'); }
+    f.innerHTML = '<svg viewBox="0 0 268 206" role="img" aria-label="O aro, a marca da pupila e a régua, com o zero no ponto mais baixo do aro">'
+      + '<rect x="208" y="4" width="54" height="196" rx="5" fill="#FFF3CC" stroke="#C9A227"/>' + s
+      + '<path d="' + (aviador ? 'M36 34C60 16 150 16 176 36C190 74 178 192 132 192C86 192 28 124 36 34Z' : 'M50 30H160Q184 30 184 56V158Q184 192 150 192H60Q26 192 26 158V56Q26 30 50 30Z') + '" fill="#EAF3FB" stroke="#002D72" stroke-width="5"/>'
+      + '<path d="M' + (aviador ? 132 : 104) + ' ' + z + 'H208" stroke="#666" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M' + x + ' ' + y + 'H208" stroke="#E36C0A" stroke-width="1.6" stroke-dasharray="5 4"/>'
+      + '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="#E36C0A"/><text x="' + x + '" y="' + (y - 10) + '" font-size="11" text-anchor="middle" fill="#222">marca da pupila</text></svg>';
+    return f;
+  }
   function gravador(g) {
     if (!(navigator.mediaDevices && window.MediaRecorder)) return;
     var rec = null, partes = [], b = botao('● Gravar a minha fala', 'laranja', function () {
@@ -858,17 +877,17 @@
     (t.passos || []).forEach(function (p, j) { var x = {}; Object.keys(p).forEach(function (y) { x[y] = p[y]; }); x.key = t.id + '.' + j; ps.push(x); });
     function mostra() {
       if (i >= ps.length) { acabar(); return; }
-      var s = ps[i], r = raiz(true); volta(r, 'Sair do treino', voltar); r.appendChild(el('p', 'sub', t.nome)); barrinha(r, i, ps.length);
+      var s = ps[i], r = raiz(true); if (s.limpa) cena = quad = null; volta(r, 'Sair do treino', voltar); r.appendChild(el('p', 'sub', t.nome)); barrinha(r, i, ps.length);
       if (s.k === 'txt' || s.k === 'tab') { if (s.k === 'tab') quad = s; else cena = s; }
-      else if (quad || (cena && !s.c)) {
-        var d = el('details'), sm = el('summary', '', quad ? 'Ver o quadro de novo' : 'Ver a situação de novo'); d.appendChild(sm); if (cena) d.appendChild(rico('div', 'cena', cena.c)); if (quad) quadro(d, quad);
+      else if (quad || (cena && !s.c && !(cena.esc && s.k !== 'esc'))) {
+        var d = el('details'), sm = el('summary', '', quad ? 'Ver o quadro de novo' : 'Ver a situação de novo'); d.appendChild(sm); if (cena && !s.c && !(cena.esc && s.k !== 'esc')) d.appendChild(rico('div', 'cena', cena.c)); if (quad) quadro(d, quad);
         if (quad && s.k !== 'esc') d.open = true; r.appendChild(d);
       }
       if (t.manual) r.appendChild(botao('Abrir o Manual', 'leve', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); }));
       if (t.seg && s.k === 'esc') relogio(r, t.seg);
       PASSO[s.k](r, s, function (ok) {
         if (ok !== null) { res[s.key] = ok; if (!ok && s.k === 'esc') rever.push(s); }
-        if (s.c && s.k !== 'txt') cena = s.k === 'esc' && s.c ? { c: s.c } : cena;
+        if (s.c && s.k !== 'txt') cena = s.k === 'esc' && s.c ? { c: s.c, esc: 1 } : cena;
         i++; mostra();
       });
       if (t.pense && s.k === 'esc') {
@@ -905,15 +924,18 @@
     var f = E.feito[d.n] || {}, l = [];
     if (ger() && !d.cond) {
       if (estuda(d)) { if (!f.ouviu && !f.leu) l.push('aula'); if (f.perg == null) l.push('perg'); }
-      d.tr.forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (d.n < 17 && !E.padrao[d.n]) l.push('padrao'); if (!f.missao) l.push('missao');
+      d.tr.forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (d.n < 17 && !E.padrao[d.n]) l.push('padrao'); if (estuda(d) && D.leitura[d.n] && !f.leuManual) l.push('manual'); if (!f.missao) l.push('missao');
       return l;
     }
     if (d.cond) { if (f.meudia == null) l.push('meudia'); (d.tr || []).forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (!f.missao) l.push('missao'); return l; }
     if (!f.ouviu && !f.leu) l.push('aula'); if (f.perg == null) l.push('perg');
-    d.tr.forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (!f.missao) l.push('missao');
+    d.tr.forEach(function (t) { if (E.treinos[t] == null) l.push(t); }); if (D.leitura[d.n] && !f.leuManual) l.push('manual'); if (!f.missao) l.push('missao');
     return l;
   }
   function adiada(n) { var m = E.missoes[n]; return !!(m && m.x && m.x.adiada); }   // nao aconteceu na loja: o curso segue, e ela fica na tela do curso ate ser feita
+  function vista(m) { return m && m.sup === 1 ? 'Com o visto da supervisora' : m && m.sup === 0 ? 'A supervisora pediu para fazer de novo' : ''; }
+  /** A missao ficou com ajuste que se treina? Falta no caixa ou papel vencendo nao e treino: e aviso a Diretoria. */
+  function deNovo(m, conf) { return !!(m && m.sup === 0) || !!(m && m.sup !== 1 && !m.ok && m.v < 3 && !(m.x && m.x.adiada) && (conf !== 'caixa' || (m.x && m.x.fez < D.lim.conferencias)) && (conf !== 'alvara' || (m.x && m.x.min > D.lim.papel))); }
   function feitoDia(n) { return !!(E.feito[n] && E.feito[n].ok); }
   /** Os dias do caminho. Na reciclagem, os 16 temas, a avaliacao (17) e os 13 pontos (22). */
   function lista() { return D.dias.filter(function (d) { return !ger() || d.n < 18 || d.n === 22; }); }
@@ -964,7 +986,7 @@
   }
 
   // a base da otica: cinco dias, com as aulas da trilha da vendedora. No caminho "zero" e obrigatoria; nos outros, consulta (Mais) e o que errou em "Confira a sua base"
-  function faltaBase(b) { return b.aulas.filter(function (a) { return E.base[a.id] == null; }).length + (E.base['m' + b.n] ? 0 : 1); }
+  function faltaBase(b) { return b.aulas.filter(function (a) { return E.base[a.id] == null; }).length + (b.tr || []).filter(function (id) { return E.treinos[id] == null; }).length + (E.base['m' + b.n] ? 0 : 1); }
   function baseAtual() { return E.cam === 'zero' ? D.base.filter(function (b) { return !E.base['d' + b.n]; })[0] || null : null; }
   function aulaBase(id) { var x = null; D.base.forEach(function (b) { b.aulas.forEach(function (a) { if (a.id === id) x = { a: a, b: b }; }); }); return x; }
   function telaBase(b) {
@@ -972,8 +994,9 @@
     volta(r, obriga ? 'Curso' : 'Base da ótica', obriga ? telaCurso : telaBases); r.appendChild(el('span', 'selo', 'Base da ótica · ' + (obriga ? 'dia ' : 'parte ') + b.n + ' de ' + D.base.length)); titulo(r, b.t, b.o);
     function passo(ok, t, s, f) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, s, ok ? 'ok' : vez ? 'vez' : '', f)); if (!ok) vez = false; }
     b.aulas.forEach(function (a) { var f = E.base[a.id]; passo(f != null, a.t, f != null ? 'Sua melhor: ' + f + '%' : 'Ouça ou leia · ' + Object.keys(D.baseQ[a.id]).length + ' perguntas', function () { telaLicao(a, b, v); }); });
-    passo(!!E.base['m' + b.n], 'Faça na loja: ' + b.m.t, 'A missão de hoje', function () { telaMissao(b.n, b.m, v, 'base'); });
-    if (faltaBase(b)) return;
+    (b.tr || []).forEach(function (id) { var t = treino(id); passo(E.treinos[id] != null, 'Treine: ' + t.nome, E.treinos[id] != null ? 'Sua melhor: ' + E.treinos[id] + '%' : t.sobre, function () { telaTreino(t, v, function (nota, res) { registrar('treino', null, id, nota, res); }); }); });
+    var mb = E.base['m' + b.n], ad = mb && mb.x && mb.x.adiada; passo(!!mb && !ad, 'Faça na loja: ' + b.m.t, ad ? 'Ficou para quando acontecer na loja' : vista(mb) || 'A missão de hoje', function () { telaMissao(b.n, b.m, v, 'base'); });
+    if (faltaBase(b) && !E.base['d' + b.n]) return;
     if (!E.base['d' + b.n]) {
       registrar('base', b.n, 'dia'); r = raiz(); titulo(r, obriga ? 'Base, dia ' + b.n + ' concluído' : 'Parte ' + b.n + ' concluída'); var c = el('div', 'agora fim'); c.appendChild(el('div', 'rot', 'Agora você consegue')); c.appendChild(el('div', 'tit', b.o)); r.appendChild(c);
       if (obriga) r.appendChild(rico('p', '', b.n < D.base.length ? 'No próximo dia de trabalho: **' + D.base[b.n].t + '**.' : 'A base está pronta. No próximo dia de trabalho, começa o curso: **' + D.dias[0].t + '**.'));
@@ -1126,6 +1149,11 @@
   }
   function relembreEAdiadas(r) {
     var dv = devidos(); if (dv.length && E.relembrou !== diaDe(Date.now())) r.appendChild(etapa('↻', 'Relembre', Math.min(6, dv.length) + (dv.length === 1 ? ' pergunta' : ' perguntas') + ' de outros dias · 2 min', 'vez', function () { telaRelembre(telaCurso); }));
+    // missao que ficou com ajuste: o curso segue, e ela volta, ate dar certo ou ate a terceira vez; duas por vez, as mais antigas primeiro
+    var dn = []; if (E.cam === 'zero') D.base.forEach(function (b) { var e = E.base['m' + b.n]; if (deNovo(e, b.m.conf)) dn.push([e, b.m, function () { telaMissao(b.n, b.m, telaCurso, 'base'); }]); });
+    lista().forEach(function (d) { var e = E.missoes[d.n], m = d.m || D.conduzir; if (deNovo(e, m.conf)) dn.push([e, m, function () { telaMissao(d, m, telaCurso); }]); });
+    dn.slice(0, 2).forEach(function (x) { r.appendChild(etapa('↻', 'Treine de novo na loja: ' + x[1].t, x[0].sup === 0 ? 'A supervisora pediu' + (x[0].obs ? ': ' + x[0].obs : ' para fazer outra vez') : diaDe(x[0].q) === diaDe(Date.now()) ? 'Ficou um ajuste hoje. Amanhã, faça outra vez' : 'Da vez passada, ficou um ajuste', 'vez', x[2])); });
+    if (E.cam === 'zero') D.base.forEach(function (b) { var e = E.base['m' + b.n]; if (e && e.x && e.x.adiada) r.appendChild(etapa('!', 'Para fazer na loja: ' + b.m.t, 'Ficou do dia ' + b.n + ' da base', 'vez', function () { telaMissao(b.n, b.m, telaCurso, 'base'); })); });
     lista().filter(function (d) { return adiada(d.n); }).forEach(function (d) { r.appendChild(etapa('!', 'Para fazer na loja: ' + d.m.t, 'Ficou do ' + nd(d).toLowerCase(), 'vez', function () { telaMissao(d, d.m, telaCurso); })); });
   }
   function etapa(n, t, sub, cls, acao) {
@@ -1150,7 +1178,7 @@
       treinos();
       passo(f.missao, 'missao', D.conduzir.t, 'No fim do dia, com quem acompanha', function () { telaMissao(d, D.conduzir, v); });
     } else if (ger() && !estuda(d)) {
-      treinos(); compara(); passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : 'A missão do tema', function () { telaMissao(d, d.m, v); });
+      treinos(); compara(); passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : vista(E.missoes[d.n]) || 'A missão do tema', function () { telaMissao(d, d.m, v); });
       var rv = el('details'); rv.appendChild(el('summary', '', 'Quer rever a aula?')); r.appendChild(rv);
       if (d.v && D.midia[d.v]) rv.appendChild(etapa(f.viu ? '✓' : '▶', 'Veja: ' + D.videos[d.v], 'Vídeo', f.viu ? 'ok' : '', function () { telaVideo(d, v); }));
       rv.appendChild(etapa(f.ouviu || f.leu ? '✓' : '♪', 'Ouça a aula', '4 minutos, ou leia', f.ouviu || f.leu ? 'ok' : '', function () { telaAula(d, v); })); rv.appendChild(etapa(f.perg != null ? '✓' : '?', 'Responda', d.q.length + ' perguntas · 3 min', f.perg != null ? 'ok' : '', perguntas));
@@ -1161,8 +1189,8 @@
       passo(f.ouviu || f.leu, 'aula', 'Ouça a aula', '4 minutos, ou leia', function () { telaAula(d, v); });
       passo(f.perg != null, 'perg', 'Responda', d.q.length + ' perguntas · 3 min', perguntas);
       treinos(); if (ger() && d.n < 17) compara();
-      passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : ger() ? 'A missão do tema' : 'A missão de hoje', function () { telaMissao(d, d.m, v); });
-      var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, '', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c + (parteDo(d, c) ? ' (uma parte)' : ''); }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
+      var lei = D.leitura[d.n]; if (lei) passo(f.leuManual, 'manual', 'Leia no Manual', lei.map(function (c) { return 'cap. ' + c + (parteDo(d, c) ? ' (uma parte)' : ''); }).join(', ') + ' · a prova pergunta', function () { telaLeitura(d, v); });
+      passo(f.missao && !adiada(d.n), 'missao', 'Faça na loja: ' + d.m.t, adiada(d.n) ? 'Ficou para quando acontecer na loja' : vista(E.missoes[d.n]) || (ger() ? 'A missão do tema' : 'A missão de hoje'), function () { telaMissao(d, d.m, v); });
     }
     if (d.av) {
       var a = el('div', 'cena'); a.appendChild(el('b', '', 'Com a supervisora')); r.appendChild(a);
@@ -1170,7 +1198,7 @@
       else { D.treze.forEach(function (p, j) { a.appendChild(el('div', '', (E.treze == null ? '○ ' : E.faltou.indexOf(j) > -1 ? '• ' : '✓ ') + p)); }); a.appendChild(el('p', 'sub', E.treze === 13 ? ger() ? 'Os 13 certos. A sua loja está no padrão.' : 'Os 13 certos. Falta o “sim” da Diretoria.' : 'Ela marca os 13 pontos vendo você fazer.')); }
     }
     if (d.prova) r.appendChild(etapa('?', 'A prova', (E.provas.length ? 'Última nota: ' + E.provas[E.provas.length - 1].n + ' de 20' : '20 questões, sem consulta') + (provaFechada() ? ' · abre quando a supervisora liberar' : ''), '', function () { telaProva(v); }));
-    if (!falta(d).length) {
+    if (f.ok || !falta(d).length) {
       if (!f.ok) { registrar('dia', d.n); parabens(d); return; }
       var pr = ger() ? atual() : D.dias[d.n]; if (pr) r.appendChild(botao('Ir para ' + (ger() ? '' : 'o dia ' + pr.n + ': ') + pr.t, 'laranja', function () { telaDia(pr); }));
     }
@@ -1266,10 +1294,11 @@
   }
   function telaMissao(d, m, v, semana) {
     var r = raiz(true), base = semana === 'base'; volta(r, base ? 'Voltar' : semana ? 'Curso' : nd(d), v); r.appendChild(el('span', 'selo', semana && !base ? ger() ? 'Depois da reciclagem' : 'Missão da semana' : 'Na loja')); titulo(r, m.t);
-    var ant = base ? E.base['m' + d] : semana ? E.semana[d] : E.missoes[d.n]; if (ant && !(ant.x && ant.x.adiada)) r.appendChild(el('div', 'bom', 'Você já fez esta missão. Pode refazer quando quiser.'));
+    var ant = base ? E.base['m' + d] : semana ? E.semana[d] : E.missoes[d.n]; if (ant && !(ant.x && ant.x.adiada)) r.appendChild(el('div', 'bom', !(semana && !base) && ant.sup === 0 ? 'A supervisora pediu para fazer de novo' + (ant.obs ? ': ' + ant.obs : '.') : !(semana && !base) && deNovo(ant, m.conf) ? 'Da vez passada, ficou um ajuste. Faça de novo na loja e escreva aqui o que deu desta vez.' : 'Você já fez esta missão. Pode refazer quando quiser.'));
     if (!semana && !ger() && !d.cond && !/é gerente|com a gerente/.test(m.p.join(' '))) r.appendChild(el('p', 'sub', 'Ainda não é gerente? Combine antes com a gerente da loja e faça com ela ao lado.'));
     m.p.forEach(function (p, i) { r.appendChild(rico('div', 'ap-li', '**' + (i + 1) + '.** ' + p)); });
     if (m.tec) { r.appendChild(el('p', 'sub', 'Antes de ir, leia o passo a passo:')); m.tec.forEach(function (k) { r.appendChild(botao(D.indice.tecnica[k], 'leve', function () { abrirTexto('tecnica', k); })); }); }
+    if (/cartão da reunião/.test(m.p.join(' '))) r.appendChild(botao('Preencher o cartão na tela', '', function () { telaCartao(function () { telaMissao(d, m, v, semana); }, 'Missão'); }));
     if (/Folhas para imprimir/.test(m.p.join(' '))) r.appendChild(botao('Abrir as folhas para imprimir', 'leve', function () { telaFolhas(function () { telaMissao(d, m, v, semana); }, 'Missão'); }));
     if (m.abre) r.appendChild(botao('Abrir o Meu dia', 'leve', function () { ABA = 'meudia'; telaMeuDia(); }));
     r.appendChild(el('h2', 's', 'Quando terminar, escreva aqui'));
@@ -1282,6 +1311,7 @@
       i.id = id; if (c.t === 'x') i.maxLength = 600; r.appendChild(i);
       if (c.g === 0) l.appendChild(el('small', 'sub', ' · fica só aqui'));
       if (c.id === 'feitos') i.value = Object.keys(marcasHoje()).length || '';
+      if (c.id === 'min' && m.conf === 'reuniao') i.value = (rascunho('cartao') || {}).min || '';
       if (rs[c.id]) i.value = rs[c.id];
       ['input', 'change'].forEach(function (ev) { i.addEventListener(ev, anota); });
       return { c: c, i: i };
@@ -1305,8 +1335,8 @@
       res.appendChild(botao('Continuar', 'laranja', v)); res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     r.appendChild(b); r.appendChild(res);
-    if (!semana && !d.cond && !ant) {
-      r.appendChild(botao('Não aconteceu hoje na loja', 'leve', function () { registrar('missao', d.n, 'adiada', false, { adiada: 1 }); v(); }));
+    if ((base || !semana && !d.cond) && !ant) {
+      r.appendChild(botao('Não aconteceu hoje na loja', 'leve', function () { if (base) registrar('base', d, 'missao', false, { adiada: 1 }); else registrar('missao', d.n, 'adiada', false, { adiada: 1 }); v(); }));
       r.appendChild(el('p', 'sub', 'O curso segue, e a missão fica te esperando. Não invente o caso só para cumprir.'));
     }
   }
@@ -1341,6 +1371,7 @@
           if (n >= 3) tx.appendChild(rico('div', 'c', 'Certo: ' + l[2]));
           if (n >= 4) { var d = el('details'); d.style.border = '0'; d.style.padding = '0'; d.style.margin = '0'; var s = el('summary', '', 'Não está?'); s.style.padding = '10px 0'; s.style.fontSize = '16px'; d.appendChild(s); d.appendChild(rico('div', 'c', l[3])); d.appendChild(linksManual((l[2] + ' ' + l[3]).match(/Manual[^.]*caps?\.[^).;]*/g) || '')); tx.appendChild(d); }
           else tx.appendChild(botao('Ver a dica', 'linklim', function () { encher(4); }));
+          if (/cartão da reunião/.test(l[1] + l[2])) { var cz = el('p', 'c'); cz.appendChild(botao('Abrir o cartão', 'linklim', function () { telaCartao(function () { telaMeuDia(dia); }, 'Meu dia'); })); tx.appendChild(cz); }
         }
         encher(dicas); it.appendChild(ck); it.appendChild(tx); r.appendChild(it);
       });
@@ -1370,7 +1401,7 @@
   function telaMeta() {
     var r = raiz(); titulo(r, 'A conta da meta');
     if (!D.eu.aberto && !ger() && E.treinos.t03 == null) { r.appendChild(el('div', 'aviso', 'A calculadora abre depois do treino do dia 3. Primeiro você aprende a fazer a conta.')); return; }
-    r.appendChild(el('p', 'sub', 'Faça no fim do dia, para amanhã. Nada do que você digita aqui sai do aparelho.'));
+    r.appendChild(el('p', 'sub', 'Faça no fim do dia, para amanhã. Nada do que você digita aqui sai do aparelho.')); r.appendChild(botao('Abrir o cartão da reunião', 'leve', function () { telaCartao(telaMeta, 'Meta'); }));
     var ids = [['Meta do mês (R$)', 'a'], ['Já vendido, com a venda de hoje (R$)', 'b'], ['Dias de venda que faltam, contando amanhã', 'c'], ['Vendedoras que atendem sozinhas amanhã', 'd'], ['Dias de venda até sábado, contando amanhã', 'e']], v = {}, o = el('div');
     ids.forEach(function (x) { var l = el('label', 'cp', x[0]), i = el('input', 'cx'); l.htmlFor = 'c_' + x[1]; i.id = 'c_' + x[1]; i.setAttribute('inputmode', 'decimal'); i.addEventListener('input', calc); v[x[1]] = i; r.appendChild(l); r.appendChild(i); });
     r.appendChild(o);
@@ -1382,7 +1413,46 @@
       if (d === 0) { o.appendChild(rico('div', 'cena', 'A loja, amanhã: **' + reais(Math.round(f / c)) + '**. Ninguém atende sozinha amanhã? Então não há como dividir por vendedora: acompanhe a meta da loja.')); return; }
       var cx = el('div', 'cx4'); [['Loja, amanhã', f / c], ['Cada vendedora', f / c / d]].concat(e > 0 ? [['Loja, até sábado', f / c * e]] : []).forEach(function (x) { var q = el('div', '', x[0]); q.appendChild(el('b', '', reais(Math.round(x[1])))); cx.appendChild(q); }); o.appendChild(cx);
       o.appendChild(rico('div', 'cena', 'Falta vender: ' + reais(a) + ' − ' + reais(b) + ' = **' + reais(f) + '**')); o.appendChild(rico('div', 'cena', 'Por dia: ' + reais(f) + ' ÷ ' + c + ' dias = **' + reais(Math.round(f / c)) + '**')); o.appendChild(rico('div', 'cena', 'Por vendedora: ' + reais(Math.round(f / c)) + ' ÷ ' + d + ' = **' + reais(Math.round(f / c / d)) + '**'));
+      o.appendChild(botao('Levar para o cartão da reunião', 'laranja', function () { var x = rascunho('cartao') || {}; x.hm = String(Math.round(f / c)); x.hv = String(d); delete x.min; rascunhar('cartao', x); telaCartao(telaMeta, 'Meta'); }));
     }
+  }
+  // ---------------------------------------------------------------- cartao da reuniao
+  /** O cartao do POP, na tela: ela preenche no fim do dia e, de manha, ele vira a fala da reuniao. Nada sai do aparelho. */
+  function telaCartao(v, rot) {
+    var r = raiz(), a = rascunho('cartao') || {}, I = {};
+    volta(r, rot, v); titulo(r, 'Cartão da reunião', 'Preencha no fim do dia, para a reunião de amanhã. De manhã, abra aqui e fale. Fica só neste aparelho, por 3 dias.');
+    function campo(k, t, tipo) {
+      var l = el('label', 'cp', t), i = el(tipo === 'x' ? 'textarea' : 'input', 'cx'); l.htmlFor = 'k_' + k; i.id = 'k_' + k; if (tipo === 'n') i.setAttribute('inputmode', 'decimal'); else { i.maxLength = 300; i.rows = 2; }
+      i.value = a[k] || ''; i.addEventListener('input', anota); r.appendChild(l); r.appendChild(i); I[k] = i;
+    }
+    function anota() { Object.keys(I).forEach(function (k) { var x = I[k].value.trim(); if (x) a[k] = x; else delete a[k]; }); delete a.min; rascunhar('cartao', a); }
+    r.appendChild(el('h2', 's', 'Ontem')); r.appendChild(el('p', 'sub', 'Amanhã, “ontem” é o dia que está acabando agora.')); campo('om', 'A meta do dia (R$)', 'n'); campo('ov', 'Quanto a loja vendeu (R$)', 'n'); campo('oe', 'O elogio, com o fato: “Gostei de ver você…”', 'x');
+    r.appendChild(el('h2', 's', 'Hoje')); campo('hm', 'A meta do dia (R$)', 'n'); campo('hv', 'Quantas vendedoras atendem sozinhas', 'n');
+    r.appendChild(el('h2', 's', 'Foco')); var l = el('label', 'cp', 'O que aconteceu na loja?'), s = el('select', 'cx'); l.htmlFor = 'k_fato'; s.id = 'k_fato'; [['', 'Escolha, e o app sugere um foco']].concat(D.cartao.foco).forEach(function (x, i) { var o = el('option', '', i ? x[0] : x[1]); o.value = i ? x[1] : ''; s.appendChild(o); }); r.appendChild(l); r.appendChild(s);
+    s.addEventListener('change', function () { if (!s.value) return; I.fo.value = s.value.charAt(0).toLowerCase() + s.value.slice(1); anota(); }); campo('fo', 'O foco, um só', 'x'); campo('fb', 'No balcão, isso quer dizer…', 'x');
+    r.appendChild(el('h2', 's', 'Orçamentos')); campo('or', 'Quem procura quem, e até que horas. Do cliente, só o primeiro nome', 'x');
+    r.appendChild(el('h2', 's', 'Avisos')); campo('av', 'O que a equipe precisa saber', 'x');
+    r.appendChild(botao('Ver a reunião pronta', 'laranja', function () { telaReuniao(v, rot); }));
+    if (Object.keys(a).length) r.appendChild(botao('Limpar o cartão', 'leve', function () { rascunhar('cartao', null); telaCartao(v, rot); }));
+  }
+  function telaReuniao(v, rot) {
+    var r = raiz(), a = rascunho('cartao') || {}, hm = numero(a.hm || ''), hv = numero(a.hv || ''), din = function (x) { var n = numero(x || ''); return isNaN(n) ? '' : reais(n).slice(3); };
+    var V = [[din(a.om), din(a.ov), a.oe], [din(a.hm), a.hv, hm > 0 && hv > 0 ? din(String(Math.round(hm / hv))) : ''], [a.fo, a.fb], [], [a.av]], falta = [];
+    volta(r, 'Cartão', function () { telaCartao(v, rot); }); titulo(r, 'A sua reunião', 'Em pé, na abertura, em até 10 minutos.');
+    var m = el('p', 'selo', '00:00'), b = botao('Marcar o tempo', 'laranja', function () {
+      var t0 = Date.now(); b.disabled = true; telaAcesa(true);
+      relogioId = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); m.textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2) + (s >= 600 ? ' · passou dos 10 minutos: feche com as metas' : ''); m.className = 'selo' + (s >= 600 ? ' r' : ' v'); a.min = String(Math.max(1, Math.ceil(s / 60))); }, 1000);
+    }); r.appendChild(m); r.appendChild(b);
+    D.cartao.falas.forEach(function (f, i) {
+      var n = 0, t = String(f[2]), aspas = t.match(/^"(.*?)"\s*(.*)$/) || [0, t, ''], x = aspas[1];
+      if (i === 1 && hv < 2) x = x.split('. ')[0] + '.';
+      x = x.replace(/___/g, function () { var y = V[i][n++]; if (y) return '**' + String(y).replace(/[.\s]+$/, '').replace(/\*/g, '') + '**'; if (falta.indexOf(f[0]) < 0) falta.push(f[0]); return '___'; });
+      if (i === 3) { if (a.or) x = x.split('. ')[0] + '. **' + a.or.replace(/\*/g, '') + '**'; else falta.push(f[0]); }
+      r.appendChild(el('h2', 's', (i + 1) + '. ' + f[0] + ' · ' + f[1])); r.appendChild(rico('div', 'cena', '“' + x + '”'));
+    });
+    r.appendChild(rico('div', 'bom', '**Só termina assim:** cada vendedora diz a própria meta em voz alta.'));
+    if (falta.length) r.appendChild(el('p', 'sub', 'Ainda em branco: ' + falta.join(', ') + '. Sem orçamento ou sem aviso hoje? Pule esse ponto.'));
+    r.appendChild(botao('Mudar o cartão', 'leve', function () { telaCartao(v, rot); }));
   }
   function telaMais() {
     var r = raiz(); titulo(r, 'Mais');
@@ -1416,6 +1486,7 @@
   function telaFolhas(v, rot) {
     var r = raiz(); volta(r, rot || 'Mais', v || telaMais); titulo(r, 'Folhas para imprimir');
     [['Cartão da reunião', 'Imprima uma vez, plastifique e use todo dia.'], ['O mês da gerente', 'As tarefas da semana e do mês, para marcar.'], ['Pendências', 'Tudo o que ficou para depois, com dono e data.'], ['Conversas e combinados', 'Uma folha para cada pessoa da equipe. Fica trancada com você.'], ['Lente de contato', 'Os passos para ensinar o cliente a pôr, tirar e limpar.']].forEach(function (x) { r.appendChild(rico('div', 'ap-li', '**' + x[0] + '.** ' + x[1])); });
+    r.appendChild(botao('Preencher o cartão na tela', 'leve', function () { telaCartao(function () { telaFolhas(v, rot); }, 'Folhas'); }));
     arquivo('p_folhas', 'Abrir as cinco folhas', 'Folhas-da-Gerente.pdf', 'laranja');
     r.appendChild(el('h2', 's', 'As folhas do balcão')); r.appendChild(el('p', 'sub', 'A loja já usa. Abertura, Durante o Dia, Fechamento e Resultado do Dia: duas páginas, frente e verso, uma vez por dia. A do cheque fica colada perto da gaveta.'));
     arquivo('p_dia', 'Abrir as folhas do dia', 'Folhas-do-Dia.pdf', ''); arquivo('p_cheque', 'Abrir Cheque? Confira os 5 pontos', 'Cheque-5-pontos.pdf', '');
@@ -1480,9 +1551,9 @@
     var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Painel do curso');
     chamar('gerentePainel', null, function (p) {
       if (!p.ok) { telaErro(r, msgErro(p), telaPainel); return; }
-      var sp = el('details'); sp.appendChild(el('summary', '', 'A parte da supervisora, dia por dia')); ['**Depois dos dias 5, 12 e 16:** uma conversa de 10 minutos. As perguntas estão no Caderno da Supervisora.', '**Dias 11, 12 e 17:** combinar quem fica ao lado dela no lensômetro, no calor e na medida difícil.', '**Dias 16 e 17:** as seis simulações, três em cada dia. No 17, também a prática técnica.', '**Depois das seis simulações:** liberar a prova. Sem isso, ela não abre.', '**Dias 22 e 90:** os 13 pontos, vendo ela trabalhar.', 'As notas e a prova ficam aqui: toque no nome dela.', 'Não pode nos dias 16, 17 ou 22? Outra supervisora faz no seu lugar, com a mesma folha.', '**Na reciclagem** (quem já é gerente): as seis simulações, a prática e a prova vêm depois dos 16 temas. Por último, os 13 pontos na loja dela.'].forEach(function (x) { sp.appendChild(rico('div', 'ap-li', x)); }); r.appendChild(sp);
+      var sp = el('details'); sp.appendChild(el('summary', '', 'A parte da supervisora, dia por dia')); ['**Depois dos dias 5, 12 e 16:** uma conversa de 10 minutos, pessoalmente ou por vídeo. Veja as missões com ela e dê o visto, aqui, no nome dela. As perguntas estão no Caderno da Supervisora.', '**Dias 11, 12 e 17:** combinar quem fica ao lado dela no lensômetro, no calor e na medida difícil.', '**Dias 16 e 17:** as seis simulações, três em cada dia, na loja ou por chamada de vídeo. No 17, também a prática técnica.', '**Depois das seis simulações:** liberar a prova. Sem isso, ela não abre.', '**Dias 22 e 90:** os 13 pontos, vendo ela trabalhar.', 'As notas e a prova ficam aqui: toque no nome dela.', 'Não pode nos dias 16, 17 ou 22? Outra supervisora faz no seu lugar, com a mesma folha.', '**Na reciclagem** (quem já é gerente): as seis simulações, a prática e a prova vêm depois dos 16 temas. Por último, os 13 pontos na loja dela.'].forEach(function (x) { sp.appendChild(rico('div', 'ap-li', x)); }); r.appendChild(sp);
       if (!p.pessoas.length) r.appendChild(el('p', 'sub', 'Ninguém convidado ainda.'));
-      p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + andamento(x) + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : '') + (x.pv === 'liberar' ? ' · falta liberar a prova' : x.pv === 'aberta' ? ' · prova liberada' : ''), x.dias >= (x.cam === 'gerente' ? 18 : 22) ? 'ok' : '', function () { telaPessoa(x); })); });
+      p.pessoas.forEach(function (x) { var s = Object.keys(x.sim).length; r.appendChild(etapa(String(x.dias), x.nome + ' · ' + x.loja, (x.ativo ? '' : 'Sem acesso · ') + andamento(x) + (x.ult ? ' · última vez ' + x.ult : ' · ainda não entrou') + (x.prova ? ' · prova ' + x.prova.n + '/20' : '') + (s ? ' · ' + s + ' de 6 simulações' : '') + (x.semVisto ? ' · ' + x.semVisto + (x.semVisto === 1 ? ' missão sem visto' : ' missões sem visto') : '') + (x.pv === 'liberar' ? ' · falta liberar a prova' : x.pv === 'aberta' ? ' · prova liberada' : ''), x.dias >= (x.cam === 'gerente' ? 18 : 22) ? 'ok' : '', function () { telaPessoa(x); })); });
       maisFalta(r, p.pessoas);
       r.appendChild(el('h2', 's', 'Convidar')); var s = el('select', 'cx'); s.setAttribute('aria-label', 'Pessoa');
       p.equipe.forEach(function (e, i) { var o = el('option', '', e.nome + ' · ' + e.loja + ' · ' + e.papel); o.value = i; s.appendChild(o); }); r.appendChild(s);
@@ -1500,10 +1571,30 @@
     var l = Object.keys(m).map(function (k) { return [k, Object.keys(m[k]).length]; }).filter(function (y) { return y[1]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5); if (!l.length) return;
     r.appendChild(el('h2', 's', 'O que mais falta nas lojas')); l.forEach(function (y) { var k = y[0].split('.'); r.appendChild(rico('div', 'ap-li', '**' + y[1] + ' de ' + Object.keys(lojas).length + '** · ' + D.padrao[k[0]][k[1]])); });
   }
+  function missaoDe(e) { if (e[1] === 'base') return (D.base[e[2] - 1] || {}).m; var d = D.dias[e[2] - 1]; return d ? d.m || D.conduzir : null; }
+  function respostas(t, e) {
+    if (!e[5] || e[5].adiada || !(e[1] === 'missao' || e[1] === 'base' && e[3] === 'missao')) return; var m = missaoDe(e);
+    Object.keys(e[5]).forEach(function (k) { var c = m && m.c.filter(function (y) { return y.id === k; })[0], y = e[5][k]; t.appendChild(rico('div', 'c', '**' + (c ? c.r : k) + (c && /[?.:…]$/.test(c.r) ? '** ' : ':** ') + (y === true ? 'sim' : y === false ? 'não' : y))); });
+  }
+  /** As missoes que ela fez e ninguem conferiu: a supervisora olha a resposta, pergunta e da o visto, ou pede de novo. */
+  function vistos(r, x, ev) {
+    var m = {}; ev.forEach(function (e) { if (e[1] === 'missao' && e[3] !== 'adiada') m['m' + e[2]] = e; else if (e[1] === 'base' && e[3] === 'missao' && !(e[5] && e[5].adiada)) m['b' + e[2]] = e; else if (e[1] === 'visto') delete m[e[3] + e[2]]; });
+    var l = Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return a[1][0] - b[1][0]; }); if (!l.length) return;
+    r.appendChild(el('h2', 's', l.length === 1 ? 'Uma missão sem o seu visto' : l.length + ' missões sem o seu visto')); r.appendChild(el('p', 'sub', 'Ela contou o que fez. Pergunte como foi e olhe na loja uma ou duas. Ficou certo: visto. Ficou dúvida: ela faz de novo.'));
+    var mais = null; l.forEach(function (y, i) {
+      var k = y[0], e = y[1], c = el('div', 'cena'), mi = missaoDe(e) || { t: 'Missão' }, pe = el('textarea', 'cx'), av = el('div');
+      c.appendChild(el('b', '', (k.charAt(0) === 'b' ? 'Base, dia ' + e[2] : x.cam !== 'gerente' ? 'Dia ' + e[2] : e[2] > 16 ? 'No fim' : 'Tema ' + e[2]) + ': ' + mi.t)); respostas(c, e); if (!e[4]) c.appendChild(el('div', 'c', 'O app marcou: ficou um ajuste.'));
+      pe.placeholder = 'O que refazer'; pe.rows = 2; pe.maxLength = 300; pe.style.display = 'none'; pe.setAttribute('aria-label', 'O que refazer');
+      function manda(n) { chamar('gerenteAvaliar', { loja: x.loja, nome: x.nome, tipo: 'visto', item: k.charAt(0), dia: e[2], nota: n, obs: pe.value.trim() }, function (z) { if (!z.ok) { av.textContent = ''; av.appendChild(el('div', 'erro', msgErro(z))); return; } c.textContent = ''; c.appendChild(el('b', '', (n ? '✓ Visto: ' : '↻ Ela vai refazer: ') + mi.t)); }); }
+      var par = el('div', 'par'), de = botao('Fazer de novo', 'leve', function () { if (pe.style.display === 'none') { pe.style.display = ''; pe.focus(); de.textContent = 'Pedir de novo'; return; } manda(0); }); par.appendChild(botao('✓ Visto', '', function () { manda(1); })); par.appendChild(de); c.appendChild(pe); c.appendChild(par); c.appendChild(av);
+      if (i === 5) { mais = el('details'); mais.appendChild(el('summary', '', 'Ver as outras ' + (l.length - 5))); r.appendChild(mais); } (mais || r).appendChild(c);
+    });
+  }
   function telaPessoa(x) {
     var r = raiz(); volta(r, 'Painel', telaPainel); titulo(r, x.nome, x.loja + ' · ' + andamento(x));
     chamar('gerentePessoa', { loja: x.loja, nome: x.nome }, function (p) {
       if (!p.ok) { telaErro(r, msgErro(p), telaPainel, 'Voltar'); return; }
+      vistos(r, x, p.ev);
       r.appendChild(el('h2', 's', 'Registrar avaliação')); var s = el('select', 'cx'), n = el('input', 'cx'), ob = el('textarea', 'cx'), tz = el('div'), av = el('div'), faltou = {}; s.setAttribute('aria-label', 'O que foi avaliado'); n.placeholder = 'Nota'; n.setAttribute('inputmode', 'numeric'); ob.placeholder = 'Um acerto e um ajuste (opcional)';
       D.simulacoes.forEach(function (t, i) { var o = el('option', '', 'Simulação ' + (i + 1) + ': ' + t); o.value = 's' + (i + 1); s.appendChild(o); }); [['p', 'Prática técnica (0 a 5)'], ['t', 'Os 13 pontos']].forEach(function (y) { var o = el('option', '', y[1]); o.value = y[0]; s.appendChild(o); });
       D.treze.forEach(function (t, i) { var b = botao('✓ ' + t, 'op sim', function () { faltou[i] = !faltou[i]; b.className = 'op ' + (faltou[i] ? 'nao' : 'sim'); b.textContent = (faltou[i] ? '✗ ' : '✓ ') + t; }); tz.appendChild(b); });
@@ -1526,10 +1617,10 @@
       caixaProva(p.prova);
       var fp = []; Object.keys(x.pad || {}).forEach(function (n) { x.pad[n].forEach(function (v, j) { if (v < 2) fp.push(D.padrao[n][j] + ' (' + TRES[v].toLowerCase() + ')'); }); });
       if (fp.length) { r.appendChild(el('h2', 's', 'O que ainda falta na loja dela')); r.appendChild(el('p', 'sub', 'Ela mesma respondeu. Na visita, olhe duas ou três destas.')); fp.forEach(function (y) { r.appendChild(el('div', 'ap-li', '• ' + y)); }); }
-      r.appendChild(el('h2', 's', 'O que ela fez')); r.appendChild(el('p', 'sub', 'Nos dias 11, 12 e 17, ela teve alguém ao lado. Pergunte a essa pessoa: ela fez sozinha, e ficou certo?')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', liberou: 'Prova liberada, versão', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia', diag: 'Ponto de partida', padrao: 'Comparou com o padrão', acertou: 'Acertou na loja', base: 'Base da ótica' }, G = x.cam === 'gerente';
+      r.appendChild(el('h2', 's', 'O que ela fez')); r.appendChild(el('p', 'sub', 'Nos dias 11, 12 e 17, ela teve alguém ao lado. Pergunte a essa pessoa: ela fez sozinha, e ficou certo?')); var l = p.ev.slice().reverse(), nm = { missao: 'Missão', treino: 'Treino', perguntas: 'Perguntas', liberou: 'Prova liberada, versão', prova: 'Prova', simulacao: 'Simulação', pratica: 'Prática técnica', treze: '13 pontos', dia: 'Dia concluído', semana: 'Missão da semana', meudia: 'Meu dia', visto: 'Visto da supervisora', diag: 'Ponto de partida', padrao: 'Comparou com o padrão', acertou: 'Acertou na loja', base: 'Base da ótica' }, G = x.cam === 'gerente';
       l.filter(function (e) { return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
-        var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' || e[1] === 'prova' || e[1] === 'liberou' ? ' ' + e[3] : '') + (e[2] && e[1] !== 'semana' && e[1] !== 'diag' ? (G && e[1] !== 'base' ? ' · tema ' : ' · dia ') + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : e[3] === 'adiada' ? 'ficou para quando acontecer' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' || e[1] === 'base' && e[3] !== 'missao' || e[1] === 'diag' && e[3] !== 'loja' ? e[4] + '%' : e[1] === 'base' ? (e[4] ? 'missão conferida' : 'missão com ajuste') : e[1] === 'padrao' ? e[4] + ' de 4' : e[1] === 'diag' ? e[4] + ' de 13 sempre' : e[4]) : '')));
-        if (e[1] === 'missao' && e[5] && e[3] !== 'adiada') { var ds = D.dias[e[2] - 1], m = ds ? (ds.m || D.conduzir) : null; Object.keys(e[5]).forEach(function (k) { var c2 = m && m.c.filter(function (y) { return y.id === k; })[0], y = e[5][k]; t.appendChild(rico('div', 'c', '**' + (c2 ? c2.r : k) + ':** ' + (y === true ? 'sim' : y === false ? 'não' : y))); }); }
+        var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), tr = e[1] === 'treino' ? treino(e[3]) : null; t.appendChild(el('b', '', nm[e[1]] + (tr ? ': ' + tr.nome : e[1] === 'simulacao' || e[1] === 'prova' || e[1] === 'liberou' ? ' ' + e[3] : '') + (e[2] && e[1] !== 'semana' && e[1] !== 'diag' ? (G && e[1] !== 'base' ? ' · tema ' : ' · dia ') + e[2] : ''))); t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (e[4] != null ? ' · ' + (e[1] === 'visto' ? (e[4] ? 'certo' : 'fazer de novo') : e[1] === 'missao' || e[1] === 'semana' ? (e[4] ? 'conferido' : e[3] === 'adiada' ? 'ficou para quando acontecer' : 'com ajuste') : e[1] === 'treino' || e[1] === 'perguntas' || e[1] === 'base' && e[3] !== 'missao' || e[1] === 'diag' && e[3] !== 'loja' ? e[4] + '%' : e[1] === 'base' ? (e[4] ? 'missão conferida' : e[5] && e[5].adiada ? 'missão ficou para quando acontecer' : 'missão com ajuste') : e[1] === 'padrao' ? e[4] + ' de 4' : e[1] === 'diag' ? e[4] + ' de 13 sempre' : e[4]) : '')));
+        respostas(t, e);
         c.appendChild(t); r.appendChild(c);
       });
     });
