@@ -780,6 +780,11 @@
         if (s.c && s.k !== 'txt') cena = s.k === 'esc' && s.c ? { c: s.c } : cena;
         i++; mostra();
       });
+      if (t.pense && s.k === 'esc') {
+        var o = [].slice.call(r.querySelectorAll('.op')), cx = el('div', 'cena', 'Diga em voz alta o que você faria, e por quê. Depois, compare.');
+        var b = botao('Já falei. Ver as opções', 'laranja', function () { o.forEach(function (x) { x.style.display = ''; }); cx.parentNode.removeChild(cx); b.parentNode.removeChild(b); });
+        if (o.length) { o.forEach(function (x) { x.style.display = 'none'; }); o[0].parentNode.insertBefore(cx, o[0]); o[0].parentNode.insertBefore(b, o[0]); }
+      }
     }
     function acabar() {
       if (rever.length) {
@@ -923,7 +928,7 @@
   function diasAte(x) { var p = String(x || '').split('-'); return p.length === 3 ? Math.round((Date.UTC(p[0], p[1] - 1, p[2])) / 86400000) - diaDe(Date.now()) : NaN; }
   /** Confere o que ela digitou. Devolve [1|0, nome da frase]. As frases vem do servidor (D.msg). */
   var CONFERE = {
-    dez: function (v) { return v.dela + v.nao === 10 ? [1, 'dez_ok'] : [0, 'dez_soma']; },
+    dez: function (v) { var n = v.dela + v.nao; return n >= 1 && n <= 10 ? [1, 'dez_ok'] : [0, 'dez_soma']; },
     dia: function () { return [1, 'dia_ok']; },
     meta: function (v) { var c = (v.meta - v.vend) / v.dias / v.qt; return Math.abs(c - v.res) <= Math.max(2, Math.abs(c) * 0.01) ? [1, 'meta_ok'] : [0, 'meta_erro']; },
     reuniao: function (v) { return v.min > D.lim.reuniao ? [0, 'reuniao_tempo'] : v.sabe ? [1, 'reuniao_ok'] : [0, 'reuniao_meta']; },
@@ -1015,6 +1020,7 @@
     if (dia) volta(r, 'Dia ' + dia.n, function () { telaDia(dia); });
     titulo(r, 'Meu dia', 'Marque quando ficar pronto. Amanhã, a lista volta em branco. As horas são referência; a ordem é que vale. No dia em que a loja abre às 09:00, comece a lista às 09:00.'); var ct = el('p', 'selo'); r.appendChild(ct);
     function conta() { var n = Object.keys(m).length; ct.textContent = n + ' de ' + total + ' prontos'; ct.className = 'selo' + (n === total ? ' v' : ''); }
+    var at = atual(); if (!dia && !D.eu.rede && at && at.n < 18) r.appendChild(el('p', 'sub', 'Ainda no curso? O que você não estudou, veja a gerente fazer. Faça só o que já treinou.'));
     var sd = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date().getDay()], w = D.semana.dias.filter(function (x) { return x[0] === sd; })[0];
     if (w) r.appendChild(rico('div', 'cena', '**Tarefa de ' + sd.toLowerCase() + '.** ' + w[1]));
     var dm = el('details'); dm.appendChild(el('summary', '', 'Uma vez por mês')); D.semana.mes.forEach(function (x) { dm.appendChild(rico('div', 'ap-li', '**' + x[0] + '.** ' + x[1])); }); r.appendChild(dm);
