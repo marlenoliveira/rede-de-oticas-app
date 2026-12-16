@@ -582,14 +582,26 @@
           c.appendChild(botao('Ver o capítulo inteiro', 'leve', function () { c.textContent = ''; desenharTexto(c, s.b); }));
         } else desenharTexto(c, s.b);
         if (achar) {
-          var alvo = null, q = liso(achar);
-          [].forEach.call(c.querySelectorAll('p,.ap-li,.ap-quadro,tr,h3'), function (x) { if (!alvo && liso(x.textContent).indexOf(q) > -1) alvo = x; });
+          var alvo = null, q = liso(achar), ps = palavras(q);
+          [].forEach.call(c.querySelectorAll('p,.ap-li,.ap-quadro,tr,h3'), function (x) { if (!alvo && bate(liso(x.textContent), q, ps)) alvo = x; });
           if (alvo) { alvo.style.background = '#FFE9A8'; alvo.scrollIntoView({ block: 'center' }); }
         }
       });
     });
   }
   function liso(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  /** Busca: a frase inteira ou, com varias palavras, todas na mesma linha, em qualquer ordem. "Cliente" e os artigos nao contam. */
+  function palavras(q) {
+    var p = q.split(/[^a-z0-9$]+/).filter(function (x) { return x.length > 1 && !/^(de|da|do|das|dos|na|no|nas|nos|em|com|para|pra|por|um|uma|os|as|ao|que|se|ele|ela|esta|foi|meu|minha|cliente)$/.test(x); });
+    return p.length ? p : [q];
+  }
+  function ondeEsta(x, p) { var i = x.indexOf(p); return i > -1 || p.length < 5 ? i : x.indexOf(p.replace(/(es|s|a|o)$/, '')); }
+  /** Quanto a palavra p combina com o texto x: palavra inteira, pedaco, ou so o comeco ("brigando" e "briga"). */
+  function forca(x, p) {
+    if ((' ' + x.replace(/[^a-z0-9$]+/g, ' ') + ' ').indexOf(' ' + p + ' ') > -1) return 1.5;
+    return ondeEsta(x, p) > -1 ? 1 : p.length > 6 && (' ' + x.replace(/[^a-z0-9$]+/g, ' ')).indexOf(' ' + p.slice(0, 5)) > -1 ? 0.7 : 0;
+  }
+  function bate(x, q, ps) { return x.indexOf(q) > -1 || ps.every(function (p) { return ondeEsta(x, p) > -1; }); }
   /** Numeros de capitulo dentro de um texto viram botoes. */
   function linksManual(texto) {
     var s = el('span', '', 'Manual: '), v = {};
@@ -608,22 +620,26 @@
       if (q.length < 3) { indice(); return; }
       pegarTexto('manual', '1', function () { pegarTexto('exc', 'mapa', function () {
         if (liso(i.value.trim()) !== q) return;
-        l.textContent = ''; var n = 0;
+        l.textContent = ''; var ps = palavras(q), todas = [], termo = q, achou;
         Object.keys(D.indice.manual).map(function (c) { return ['manual', c]; }).concat(Object.keys(D.indice.exc).map(function (c) { return ['exc', c]; })).forEach(function (onde) {
-          var h = '', peca = onde[0], cap = onde[1];
-          ((TEXTOS[peca + '|' + cap] || {}).b || []).forEach(function (b) {
+          var h = '';
+          ((TEXTOS[onde[0] + '|' + onde[1]] || {}).b || []).forEach(function (b) {
             if (b.t === 'h3') h = b.x;
-            (b.t === 'tab' ? b.l.map(function (x) { return x.join(' · '); }) : [b.x]).forEach(function (x) {
-              if (n >= 30 || typeof x !== 'string' || liso(x).indexOf(q) < 0) return;
-              n++; x = x.replace(/\*\*/g, '');
-              var b2 = botao('', 'op', function () { abrirTexto(peca, cap, i.value.trim()); });
-              b2.appendChild(el('small', '', (peca === 'exc' ? 'Exceções · ' + D.indice.exc[cap] : 'Cap. ' + cap) + (h ? ' · ' + h : ''))); b2.appendChild(el('br'));
-              var p = liso(x).indexOf(q), ini = Math.max(0, p - 60); b2.appendChild(document.createTextNode((ini ? '…' : '') + x.slice(ini, p)));
-              b2.appendChild(el('mark', '', x.slice(p, p + q.length))); b2.appendChild(document.createTextNode(x.slice(p + q.length, p + 130))); l.appendChild(b2);
-            });
+            (b.t === 'tab' ? b.l.map(function (x) { return x.join(' · '); }) : [b.x]).forEach(function (x) { if (typeof x === 'string') todas.push({ peca: onde[0], cap: onde[1], h: h, x: x.replace(/\*\*/g, ''), y: liso(x.replace(/\*\*/g, '')) }); });
           });
         });
-        if (!n) l.appendChild(el('p', 'sub', 'Nada com essa palavra. Tente outra.'));
+        achou = todas.filter(function (z) { return bate(z.y, q, ps); });
+        // Nenhuma linha tem todas as palavras: mostra as da palavra mais rara.
+        if (!achou.length && ps.length > 1) {
+          var rara = ps.map(function (p) { return [p, todas.filter(function (z) { return ondeEsta(z.y, p) > -1; })]; }).filter(function (z) { return z[1].length; }).sort(function (x, y) { return x[1].length - y[1].length; })[0];
+          if (rara) { termo = rara[0]; achou = rara[1]; l.appendChild(el('p', 'sub', 'Não achei tudo junto. Só com “' + termo + '”:')); }
+        }
+        achou.slice(0, 30).forEach(function (z) {
+          var b2 = botao('', 'op', function () { abrirTexto(z.peca, z.cap, termo); }), x = z.x, pa = termo === q && z.y.indexOf(q) < 0 ? ps[0] : termo, p = ondeEsta(z.y, pa), f = p + (z.y.indexOf(pa) > -1 ? pa.length : pa.length - 1), ini = Math.max(0, p - 60);
+          b2.appendChild(el('small', '', (z.peca === 'exc' ? 'Exceções · ' + D.indice.exc[z.cap] : 'Cap. ' + z.cap) + (z.h ? ' · ' + z.h : ''))); b2.appendChild(el('br'));
+          b2.appendChild(document.createTextNode((ini ? '…' : '') + x.slice(ini, p))); b2.appendChild(el('mark', '', x.slice(p, f))); b2.appendChild(document.createTextNode(x.slice(f, p + 130))); l.appendChild(b2);
+        });
+        if (!achou.length) l.appendChild(el('p', 'sub', 'Nada com essa palavra. Tente outra.'));
       }); });
     }
     var t = null; i.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 350); });
@@ -1168,7 +1184,7 @@
   }
   function telaDia(d) {
     ABA = 'curso'; var r = raiz(), f = E.feito[d.n] || {}, v = function () { telaDia(d); }, vez = d.v && D.midia[d.v] && !f.viu && !f.ouviu && !f.leu ? 'viu' : falta(d)[0], n = 0; if (d.n === 1 && !f.antes && !f.ok && !ger()) vez = 'antes'; if (ger() && !estuda(d)) vez = falta(d)[0];
-    volta(r, 'Curso', telaCurso); r.appendChild(el('span', 'selo', !ger() ? 'Dia ' + d.n + ' de ' + D.dias.length : d.n < 17 ? nd(d) + ' de 16' + (estuda(d) ? '' : ' · no padrão') : 'No fim')); titulo(r, d.t, d.o); if (d.aviso) r.appendChild(el('div', 'cena', d.aviso));
+    volta(r, 'Curso', telaCurso); r.appendChild(el('span', 'selo', !ger() ? 'Dia ' + d.n + ' de ' + D.dias.length : d.n < 17 ? nd(d) + ' de 16' + (estuda(d) ? '' : ' · no padrão') : 'No fim')); titulo(r, d.t, d.o); if (d.aviso) { var av = d.aviso.split('\n'), cx = el('div', 'cena', av.length < 2 ? d.aviso : ''); if (av.length > 1) av.forEach(function (x) { cx.appendChild(el('div', 'ap-li', '• ' + x)); }); r.appendChild(cx); }
     function passo(ok, qual, t, sub, acao) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, sub, ok ? 'ok' : vez === qual ? 'vez' : '', acao)); }
     function treinos() { (d.tr || []).forEach(function (id) { var t = treino(id); passo(E.treinos[id] != null, id, 'Treine: ' + t.nome, E.treinos[id] != null ? 'Sua melhor: ' + E.treinos[id] + '%' : t.sobre, function () { telaTreino(t, v, function (nota, res) { registrar('treino', d.n, id, nota, res); }); }); }); }
     function perguntas() { rodada(nd(d) + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); }
@@ -1386,14 +1402,18 @@
     var r = raiz(); titulo(r, 'Aconteceu agora?', 'Ache a situação e faça o primeiro passo.');
     var i = el('input', 'cx'); i.placeholder = 'Escreva uma palavra: Pix, fiscal, troca…'; i.setAttribute('aria-label', 'Procurar situação'); r.appendChild(i); var l = el('div'); r.appendChild(l);
     function lista() {
-      l.textContent = ''; var q = liso(i.value.trim()), n = 0, ps = q.split(/[^a-z0-9$]+/).filter(function (p) { return p.length > 1 && !/^(de|da|do|das|dos|na|no|nas|nos|em|com|para|pra|por|um|uma|os|as|ao|que|se|ele|ela|esta|foi|meu|minha|cliente)$/.test(p); }); if (q && !ps.length) ps = [q];
-      function bate(s) { var x = liso(s[0] + ' ' + s[1] + ' ' + (s[3] || '')); return x.indexOf(q) > -1 || ps.every(function (p) { return x.indexOf(p) > -1 || (p.length > 4 && x.indexOf(p.replace(/(es|s|a|o)$/, '')) > -1); }); }
+      l.textContent = ''; var q = liso(i.value.trim()), n = 0, ps = palavras(q);
+      function texto(s) { return liso(s[0] + ' ' + s[1] + ' ' + (s[3] || '')); }
+      function linha(s, abre) { var d = el('details'); d.style.margin = '8px 0'; d.appendChild(el('summary', '', String(s[0]).replace(/\*\*/g, ''))); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); d.open = abre; l.appendChild(d); }
       D.agora.forEach(function (g) {
-        var x = g.l.filter(function (s) { return !q || bate(s); }); if (!x.length) return;
-        l.appendChild(el('h2', 's', g.g));
-        x.forEach(function (s) { n++; var d = el('details'); d.style.margin = '8px 0'; var sm = el('summary', '', String(s[0]).replace(/\*\*/g, '')); d.appendChild(sm); d.appendChild(rico('div', 'res', s[1])); d.appendChild(linksManual(s[2])); if (q && x.length < 3) d.open = true; l.appendChild(d); });
+        var x = g.l.filter(function (s) { return !q || bate(texto(s), q, ps); }); if (!x.length) return;
+        l.appendChild(el('h2', 's', g.g)); x.forEach(function (s) { n++; linha(s, !!q && x.length < 3); });
       });
-      if (!n) { l.appendChild(el('p', 'sub', 'Não achei aqui. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
+      // Nada tem todas as palavras: mostra as tres mais parecidas. Palavra rara e palavra do titulo pesam mais.
+      var todas = n || !q ? [] : [].concat.apply([], D.agora.map(function (g) { return g.l; })), peso = ps.map(function (p) { var k = todas.filter(function (s) { return forca(texto(s), p); }).length; return k ? 1 / k : 0; });
+      var perto = todas.map(function (s) { var x = texto(s), y = liso(s[0]); return [s, ps.reduce(function (a, p, j) { return a + peso[j] * forca(x, p) * (forca(y, p) ? 2 : 1); }, 0)]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3);
+      if (perto.length) { l.appendChild(el('p', 'sub', 'Não achei igual. O mais parecido:')); perto.forEach(function (x) { linha(x[0], false); }); }
+      if (!n) { l.appendChild(el('p', 'sub', perto.length ? 'Não é nenhuma destas? Procure no Manual:' : 'Não achei aqui. Procure no Manual:')); desenharIndiceManual(l, null, i.value.trim()); }
       var fim = el('div', 'cena'); fim.appendChild(el('b', 'h', 'Não está aqui, nem no Manual, nem no de Exceções?')); fim.appendChild(rico('div', '', 'Proteja as pessoas. Diga ao cliente a que horas você responde, sem prometer o resultado. Depois, leve à Diretoria: o que aconteceu, o que você conferiu e o que você faria.')); l.appendChild(fim);
     }
     i.addEventListener('input', lista); lista();
