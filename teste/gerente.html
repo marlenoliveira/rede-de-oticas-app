@@ -147,6 +147,9 @@
   button.op { background: #fff; color: var(--tinta); border: 2px solid #B9C2CE; text-align: left; font-weight: 600; line-height: 1.35; }
   button.op.sim { border-color: var(--verde); background: #E8F6EE; opacity: 1; }
   button.op.nao { border-color: var(--vermelho); background: #FBECEA; opacity: 1; }
+  /* certo e errado tambem sem depender da cor */
+  button.op.sim::before { content: '✓ '; font-weight: 700; color: var(--verde); }
+  button.op.nao::before { content: '✗ '; font-weight: 700; color: var(--vermelho); }
   button.op.on { border-color: var(--azul); background: #EEF3FA; }
   .res { border-radius: 14px; padding: 12px 14px; margin: 12px 0; background: #E8F6EE; border-left: 8px solid var(--verde); }
   .res.ruim { background: #FBECEA; border-left-color: var(--vermelho); }
@@ -691,7 +694,7 @@
   // ---------------------------------------------------------------- audio, video e telas
   var MIDIA = {};
   /** Baixa as partes e devolve o endereco do arquivo na memoria do navegador. */
-  function pegarMidia(id, rotulo, pronto) {
+  function pegarMidia(id, rotulo, pronto, andou) {
     if (MIDIA[id]) { pronto(MIDIA[id]); return; }
     var m = D.midia[id]; if (!m) { pronto(null, { erro: 'midia_desconhecida' }); return; }
     var partes = [], falta = m.n, erro = null;
@@ -699,7 +702,7 @@
       chamar('gerenteMidia', { id: id, parte: n }, function (r) {
         if (!r.ok && vez < 2) { uma(n, vez + 1); return; }
         if (!r.ok) erro = r; else { var bin = atob(r.b64), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); partes[n - 1] = b; }
-        if (--falta) return;
+        if (--falta) { if (andou) andou(m.n - falta, m.n); return; }
         if (erro) { pronto(null, erro); return; }
         MIDIA[id] = URL.createObjectURL(new Blob(partes, { type: m.t })); pronto(MIDIA[id]);
       }, { sempre: 1, texto: rotulo });
@@ -713,8 +716,12 @@
     c.appendChild(botao(video ? '▶ Ver o vídeo' : '▶ Ouvir a aula', 'laranja', function () {
       // O iPhone so deixa comecar sozinho o tocador que nasceu no toque: ele nasce aqui, e o arquivo entra depois de baixar.
       var t = document.createElement(video ? 'video' : 'audio'); try { t.load(); } catch (x) {}
-      c.textContent = ''; c.appendChild(el('p', 'sub', (video ? 'Baixando o vídeo.' : 'Baixando o áudio.') + ' Uns 10 segundos, e ele começa sozinho.'));
-      (baixar || function (f) { pegarMidia(id, video ? 'Baixando o vídeo…' : 'Baixando o áudio…', f); })(function (u, e) {
+      var que = video ? 'o vídeo' : 'o áudio', diz = el('p', 'sub', 'Baixando ' + que + '. Uns 10 segundos, e ele começa sozinho.'), chegou = false;
+      c.textContent = ''; c.appendChild(diz);
+      // A internet da loja pode estar devagar: a tela diz que continua baixando, e que da para seguir sem esperar.
+      setTimeout(function () { if (!chegou && vez === VEZ) diz.textContent = 'A internet está devagar, e ' + que + ' ainda está chegando. Ele começa sozinho. Não quer esperar? Siga o dia e volte aqui depois.'; }, 15000);
+      (baixar || function (f) { pegarMidia(id, 'Baixando ' + que + '…', f, function (k, n) { if (vez === VEZ) aguarde(0, 'Baixando ' + que + ': ' + k + ' de ' + n); }); })(function (u, e) {
+        chegou = true;
         if (vez !== VEZ) return;
         c.textContent = '';
         if (!u) { telaErro(c, msgErro(e), function () { c.textContent = ''; tocador(c, id, nome, fim, baixar); }); return; }
@@ -755,7 +762,7 @@
       var fim = o[1] || !ateAcertar;
       if (fim) bs.forEach(function (x) { x.b.disabled = true; if (x.o[1]) x.b.className = 'op sim'; });
       var f = el('div', 'res' + (o[1] ? '' : ' ruim'));
-      f.appendChild(el('b', 'h', o[1] ? 'Isso.' : fim ? 'Ainda não.' : 'Veja o que aconteceu')); if (o[2]) f.appendChild(rico('span', '', o[2]));
+      f.appendChild(el('b', 'h', o[1] ? 'Isso.' : fim ? 'Não é essa. A certa está marcada com ✓.' : 'Veja o que aconteceu')); if (o[2]) f.appendChild(rico('span', '', o[2]));
       if (it.cap) { f.appendChild(el('br')); f.appendChild(linksManual(it.cap)); }
       volta2.appendChild(f);
       if (fim) volta2.appendChild(botao('Continuar', '', function () { pronto(primeira); })); else volta2.appendChild(el('p', 'sub', 'Escolha de novo.'));
@@ -911,7 +918,7 @@
   }
   function gravador(g) {
     if (!(navigator.mediaDevices && window.MediaRecorder)) return;
-    var rec = null, partes = [], b = botao('● Gravar a minha fala', 'laranja', function () {
+    var rec = null, partes = [], b = botao('● Gravar a minha fala, para me ouvir (se quiser)', 'leve', function () {
       if (rec && rec.state === 'recording') { rec.stop(); return; }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
         partes = []; rec = new MediaRecorder(st); rec.ondataavailable = function (e) { partes.push(e.data); };
@@ -1137,14 +1144,14 @@
   function faltaPartida() { return D.partida.blocos.filter(function (b, i) { return !E.diag[i + 1]; }).length + (E.diag.base ? 0 : 1) + (E.loja13 ? 0 : 1); }
   function telaPartida() {
     ABA = 'curso'; var r = raiz(), v = telaPartida, vez = true, n = 0; volta(r, 'Curso', telaCurso);
-    titulo(r, 'Ponto de partida', 'Uns 20 minutos, e dá para parar no meio. Não vale nota: serve para o app não te ensinar o que você já faz. Responda como é hoje, não como deveria ser.');
+    titulo(r, 'Ponto de partida', 'Uns 20 minutos, e dá para parar no meio. Não vale nota: serve para o app não te ensinar o que você já faz. Nas perguntas, responda de cabeça. Nos 13 pontos, diga como é hoje, não como deveria ser.');
     function passo(ok, t, s, f) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, s, ok ? 'ok' : vez ? 'vez' : '', f)); if (!ok) vez = false; }
     D.partida.blocos.forEach(function (b, i) { passo(!!E.diag[i + 1], b.t, '8 perguntas · 3 min', function () { var l = []; b.d.forEach(function (n) { D.partida.q[n].forEach(function (j) { l.push(perguntaDo(D.dias[n - 1], j)); }); }); rodada(b.t, v, l, function (res) { registrar('diag', i + 1, '', porcento(res), res); v(); }, true); }); });
     passo(!!E.diag.base, 'Receita, lentes e medidas', '10 perguntas · 3 min', function () { telaConfiraBase(v); });
     passo(!!E.loja13, 'Na sua loja, hoje', '13 pontos: sempre, às vezes ou ainda não', telaLoja13);
     if (faltaPartida()) return;
     var t = lista().filter(function (d) { return d.n < 17; }), p = t.filter(function (d) { return noPadrao(d.n); });
-    var c = el('div', 'agora fim'); c.appendChild(el('div', 'rot', 'Por onde começar')); c.appendChild(el('div', 'tit', p.length + ' de 16 temas já estão no padrão')); c.appendChild(el('p', '', p.length === 16 ? 'Agora, o treino, a comparação e a missão de cada um.' : (p.length === 15 ? 'Comece pelo outro. Nele, a aula vem junto.' : 'Comece pelos outros ' + (16 - p.length) + '. Neles, a aula vem junto. Primeiro vêm o dinheiro, o óculos e o risco.'))); r.appendChild(c);
+    var c = el('div', 'agora fim'); c.appendChild(el('div', 'rot', 'Por onde começar')); c.appendChild(el('div', 'tit', p.length + ' de 16 temas ' + (p.length === 1 ? 'já está' : 'já estão') + ' no padrão')); c.appendChild(el('p', '', p.length === 16 ? 'Agora, o treino, a comparação e a missão de cada um.' : (p.length === 15 ? 'Comece pelo outro. Nele, a aula vem junto.' : 'Comece pelos outros ' + (16 - p.length) + '. Neles, a aula vem junto. Primeiro vêm o dinheiro, o óculos e o risco.'))); r.appendChild(c);
     r.appendChild(botao('Ver os temas', 'laranja', telaCurso));
   }
   function telaLoja13() {
@@ -1655,7 +1662,12 @@
     item('POP do Dia da Gerente', 'O passo a passo, para consultar', function () { folha('POP do Dia da Gerente', function (c) { D.indice.pop.forEach(function (t, i) { c.appendChild(botao(t, 'op', function () { abrirTexto('pop', String(i)); })); }); }); });
     item('O padrão da rede', 'O que toda loja faz igual, em 64 linhas, e a comparação com a sua', telaPadrao);
     item('Folhas para imprimir', 'As da gerente, as do dia e a do cheque', function () { telaFolhas(); });
-    item('Aulas escritas', 'A Trilha da Gerente, módulo por módulo', function () { folha('Aulas escritas', function (c) { Object.keys(D.indice.trilha).forEach(function (k) { c.appendChild(botao((/^\d/.test(k) ? k + '. ' : '') + D.indice.trilha[k], 'op', function () { abrirTexto('trilha', k); })); }); }); });
+    item('Aulas escritas', 'As aulas do curso, para reler', function () { folha('Aulas escritas', function (c) {
+      // cada aula diz de que dia (ou tema) do curso ela e, e a lista segue os dias
+      Object.keys(D.indice.trilha).map(function (k) { return [k, D.dias.filter(function (d) { return /^\d/.test(k) && (d.ler || []).some(function (x) { return String(x) === k; }); }).map(function (d) { return d.n; })]; })
+        .sort(function (a, b) { return (a[1][0] || 99) - (b[1][0] || 99); })
+        .forEach(function (x) { c.appendChild(botao((x[1].length ? (ger() ? 'Tema' : 'Dia') + (x[1].length > 1 ? 's ' : ' ') + x[1].join(' e ') + ' · ' : '') + D.indice.trilha[x[0]], 'op', function () { abrirTexto('trilha', x[0]); })); });
+    }); });
     item('Mão na massa', 'Medir, conferir no lensômetro e ajustar no rosto', function () { folha('Mão na massa', function (c) { Object.keys(D.indice.tecnica).forEach(function (k) { c.appendChild(botao(D.indice.tecnica[k], 'op', function () { abrirTexto('tecnica', k); })); }); }); });
     item('Palavras do curso', 'O que quer dizer cada palavra: sangria, conversão, DNP…', function () { folha('Palavras do curso', desenharPalavras); });
     item('Base da ótica', 'Receita, lentes, medidas e atendimento, em 5 partes', telaBases);
