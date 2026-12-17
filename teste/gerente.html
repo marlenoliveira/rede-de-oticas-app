@@ -743,7 +743,7 @@
         if (!l.childNodes.length) { l.appendChild(el('p', 'sub', 'Nada com essa palavra. Tente outra.')); if (!palavra) l.appendChild(foraDoMapa()); }
       }); }); }); });
     }
-    var t = null; i.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 350); });
+    var t = null; i.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 350); }); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(t); buscar(); i.blur(); } });
     indice(); if (palavra) { i.value = palavra; buscar(); }
   }
 
@@ -823,11 +823,11 @@
     function escolher(o, b) {
       if (primeira === null) primeira = o[1] ? 1 : 0;
       volta2.textContent = '';
-      b.className = 'op ' + (o[1] ? 'sim' : 'nao'); b.disabled = true;
+      b.className = 'op ' + (o[1] ? 'sim' : it.leve ? '' : 'nao'); b.disabled = true;
       var fim = o[1] || !ateAcertar;
       if (fim) bs.forEach(function (x) { x.b.disabled = true; if (x.o[1]) x.b.className = 'op sim'; });
-      var f = el('div', 'res' + (o[1] ? '' : ' ruim'));
-      f.appendChild(el('b', 'h', o[1] ? 'Isso.' : fim ? 'Não é essa. A certa está marcada com ✓.' : 'Veja o que aconteceu')); if (o[2]) f.appendChild(rico('span', '', o[2]));
+      var f = el('div', 'res' + (o[1] || it.leve ? '' : ' ruim'));
+      f.appendChild(el('b', 'h', o[1] ? 'Isso.' : fim && it.leve ? 'Aqui na rede, a gente faz como está marcado com ✓.' : fim ? 'Não é essa. A certa está marcada com ✓.' : 'Veja o que aconteceu')); if (o[2]) f.appendChild(rico('span', '', o[2]));
       if (it.cap) { f.appendChild(el('br')); f.appendChild(linksManual(it.cap)); }
       volta2.appendChild(f);
       if (fim) volta2.appendChild(botao('Continuar', '', function () { pronto(primeira); })); else volta2.appendChild(el('p', 'sub', 'Escolha de novo.'));
@@ -859,7 +859,8 @@
       if (!fila.length) { fim(res); return; }
       var it = fila.shift(), r = raiz(true); volta(r, 'Sair', voltar);
       r.appendChild(el('p', 'sub', nome)); barrinha(r, feitas, total);
-      decisao(r, it, function (ok) {
+      if (res[it.k] != null) r.appendChild(el('p', 'sub', dobra[it.k] > 1 || !it.cr ? 'Esta volta porque você errou.' : 'A mesma, mais uma vez. Este erro custa caro: acerte duas seguidas.'));
+      it.leve = umaVez; decisao(r, it, function (ok) {
         if (res[it.k] == null) { res[it.k] = ok; feitas++; if (!ok && !umaVez) { fila.push(it); dobra[it.k] = it.cr ? 2 : 1; } }
         else if (!ok) { fila.push(it); dobra[it.k] = it.cr ? 2 : 1; }
         else if (--dobra[it.k] > 0) fila.push(it);
@@ -1034,6 +1035,7 @@
     function mostra() {
       if (i >= ps.length) { acabar(); return; }
       var s = ps[i], r = raiz(true); liga(s); volta(r, 'Sair do treino', voltar); r.appendChild(el('p', 'sub', t.nome)); barrinha(r, i, ps.length);
+      if (ps.length > 13 && i === Math.ceil(ps.length / 2)) r.appendChild(el('p', 'sub', 'Metade feita. Se a loja chamar, pode sair: o app guarda onde você parou.'));
       if (s.k !== 'txt' && s.k !== 'tab' && tem(s, cena, quad)) antes(r, s, cena, quad);
       if (t.manual) r.appendChild(botao('Abrir o Manual', 'leve', function () { folha('Manual da Gerente', function (c) { desenharIndiceManual(c); }); }));
       if (t.seg && s.k === 'esc') relogio(r, t.seg);
@@ -1118,6 +1120,7 @@
   // ---------------------------------------------------------------- os tres caminhos: zero (base + 22 dias), loja (22 dias) e gerente (reciclagem)
   var BRUTO = '';
   function ger() { return E.cam === 'gerente'; }
+  function ndt(d) { var n = nd(d); return n === d.t ? n : n + ': ' + d.t; }
   function nd(d) { return !ger() ? 'Dia ' + d.n : d.n < 17 ? 'Tema ' + d.n : d.n === 17 ? 'A avaliação' : 'Os 13 pontos'; }
   /** {novo:...} e {ger:...}: cada trecho so aparece no seu caminho. Trocou de caminho, monta de novo. */
   function prepararCaminho() {
@@ -1408,7 +1411,7 @@
     volta(r, 'Curso', telaCurso); r.appendChild(el('span', 'selo', !ger() ? 'Dia ' + d.n + ' de ' + D.dias.length : d.n < 17 ? nd(d) + ' de 16' + (estuda(d) ? '' : ' · no padrão') : 'No fim')); titulo(r, d.t, d.o); if (d.fora && E.cam === 'zero') r.appendChild(rico('div', 'cena', d.fora)); if (d.aviso) { var av = d.aviso.split('\n'), cx = el('div', 'cena', av.length < 2 ? d.aviso : ''); if (av.length > 1) av.forEach(function (x) { cx.appendChild(el('div', 'ap-li', '• ' + x)); }); r.appendChild(cx); }
     function passo(ok, qual, t, sub, acao) { n++; r.appendChild(etapa(ok ? '✓' : String(n), t, sub, ok ? 'ok' : vez === qual ? 'vez' : '', acao)); }
     function treinos() { (d.tr || []).forEach(function (id) { var t = treino(id); passo(E.treinos[id] != null, id, 'Treine: ' + t.nome, parou(t) ? 'Você parou no meio: dá para continuar' : E.treinos[id] != null ? melhor(id) : t.sobre, function () { telaTreino(t, v, function (nota, res) { registrar('treino', d.n, id, nota, res); }); }); }); }
-    function perguntas() { rodada(nd(d) + ': ' + d.t, v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); }
+    function perguntas() { rodada(ndt(d), v, d.q.map(function (q, i) { return perguntaDo(d, i); }), function (res) { registrar('perguntas', d.n, '', porcento(res), res); depois(d); }); }
     function compara() { var x = E.padrao[d.n]; passo(!!x, 'padrao', 'Compare com a sua loja', x ? x.filter(function (y) { return y === 2; }).length + ' de 4 já são assim' : 'Quatro linhas · 1 min', function () { telaComparar(d.n, v); }); }
     if (d.cond) {
       passo(f.meudia != null, 'meudia', 'Conduza pelo Meu dia', ['Só os horários', 'Só os nomes', 'O que fazer', 'O que fazer e como fica certo', 'Com todas as dicas'][d.dicas], function () { ABA = 'meudia'; telaMeuDia(d); });
@@ -1465,7 +1468,7 @@
   function telaAula(d, v) {
     var r = raiz(true), id = 'a' + ('0' + d.n).slice(-2); volta(r, nd(d), v); titulo(r, d.t, d.o);
     function marca(t) { var f = E.feito[d.n] || {}; if (!f[t]) registrar(t, d.n); ok.disabled = false; }
-    if (D.midia[id]) tocador(r, id, nd(d) + ': ' + d.t, function () { marca('ouviu'); }); if (d.ouv) r.appendChild(el('p', 'sub', d.ouv));
+    if (D.midia[id]) tocador(r, id, ndt(d), function () { marca('ouviu'); }); if (d.ouv) r.appendChild(el('p', 'sub', d.ouv));
     r.appendChild(el('h2', 's', 'Prefere ler?'));
     (d.ler || []).forEach(function (m) { var so = parteAula(d, m); r.appendChild(botao(D.indice.trilha[m] + (so ? ger() ? ' (a parte deste tema)' : ' (a parte de hoje)' : ''), 'op', function () { abrirTexto('trilha', String(m), '', so); marca('leu'); })); });
     if (!(d.ler || []).length) (D.leitura[d.n] || []).forEach(function (c) { r.appendChild(botao('Manual, cap. ' + c + ': ' + D.indice.manual[c], 'op', function () { abrirTexto('manual', String(c), '', parteDo(d, c)); marca('leu'); })); });
@@ -1608,7 +1611,7 @@
       var cx = caixaRes(ok, ok ? m.conf === 'texto' ? 'Recebido.' : m.conf === 'dia' ? 'Guardado.' : 'Conferido.' : urge ? 'Primeiro, avise.' : TREINE[m.conf] ? 'Vale treinar mais uma vez.' : 'Olhe de novo.', ok ? frase(certo(m.conf, val)) : q.length < 2 ? frase(q[0]) : '', !ok && TREINE[m.conf]);
       if (q.length > 1) q.forEach(function (y, i) { cx.appendChild(rico('div', '', '**' + (i + 1) + '.** ' + frase(y))); }); res.appendChild(cx);
       if (!ok && REFAZ[m.conf] && vezes < 3) { res.appendChild(el('p', 'sub', 'Corrija e confira outra vez.')); return; }
-      if (m.conf === 'texto' && (m.risco || GRAVE.test(liso(Object.keys(guardaX).map(function (k) { return guardaX[k]; }).join(' . '))))) res.appendChild(rico('div', 'aviso', D.msg.texto_risco));
+      if (m.conf === 'texto' && (m.risco || GRAVE.test(liso(Object.keys(guardaX).map(function (k) { return guardaX[k]; }).join(' . '))))) res.appendChild(rico('div', 'aviso', m.alerta || D.msg.texto_risco));
       if (m.mod) { res.appendChild(balao('Um jeito de responder', m.mod)); res.appendChild(el('p', 'sub', 'Compare com o seu. O que faltou, leve para amanhã.')); }
       b.disabled = true; if (fora) fora.textContent = ''; cs.forEach(function (x) { x.i.disabled = true; }); rascunhar(kr, null);
       if (base) registrar('base', d, 'missao', ok, guardaX); else if (semana) registrar('semana', d, '', ok, guardaX); else registrar('missao', d.n, m.conf, ok, guardaX);
@@ -1771,7 +1774,7 @@
     item('Telas do SsÓtica', 'Onde se toca para reabrir o caixa, cancelar, dar baixa', telaSistema);
     item('Palavras do curso', 'O que quer dizer cada palavra: sangria, conversão, DNP…', function () { folha('Palavras do curso', desenharPalavras); });
     item('Base da ótica', 'Receita, lentes, medidas e atendimento, em 5 partes', telaBases);
-    item('Ouvir as aulas', 'As 17, em áudio', telaOuvir);
+    item('Ouvir as aulas', 'Todas, em áudio', telaOuvir);
     item('Vídeos', 'Todos, num lugar só', telaVideos);
     item('Simulador', 'Refaça qualquer treino', telaSimulador);
     item('O que vão avaliar', 'As simulações, a prática, a prova e os 13 pontos', telaAvaliacao);
