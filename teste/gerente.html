@@ -954,15 +954,17 @@
           v.appendChild(caixaRes(false, 'Aqui não.', m ? m[4] : 'Olhe a tela com calma e toque de novo.'));
           if (erros >= 3) { marca(); v.appendChild(el('p', 'sub', 'Está marcado em laranja. Toque nele.')); }
         });
-        function marca() {
-          if (q.querySelector('.alvo')) return;
-          var a = el('div', 'alvo'), k = im.clientWidth / 1512, alt = 805 - topo;
-          a.style.left = s.z[0] / 15.12 + '%'; a.style.width = (s.z[2] - s.z[0]) / 15.12 + '%'; a.style.top = (s.z[1] - topo) / alt * 100 + '%'; a.style.height = (s.z[3] - s.z[1]) / alt * 100 + '%'; q.appendChild(a);
-          cx.scrollTo({ left: Math.max(0, s.z[0] * k - 80), top: Math.max(0, (s.z[1] - topo) * k - 80), behavior: 'smooth' });
-        }
+        function marca() { marcar(cx, q, im, s, topo); }
       });
     }
   };
+  /** Marca em laranja o lugar certo na tela do sistema e rola ate ele. */
+  function marcar(cx, q, im, s, topo) {
+    if (q.querySelector('.alvo')) return;
+    var a = el('div', 'alvo'), k = im.clientWidth / 1512, alt = 805 - topo;
+    a.style.left = s.z[0] / 15.12 + '%'; a.style.width = (s.z[2] - s.z[0]) / 15.12 + '%'; a.style.top = (s.z[1] - topo) / alt * 100 + '%'; a.style.height = (s.z[3] - s.z[1]) / alt * 100 + '%'; q.appendChild(a);
+    cx.scrollTo({ left: Math.max(0, s.z[0] * k - 80), top: Math.max(0, (s.z[1] - topo) * k - 80), behavior: 'smooth' });
+  }
   function caixaRes(ok, t, x, treine) { var f = el('div', treine ? 'aviso' : 'res' + (ok ? '' : ' ruim')); f.appendChild(el('b', 'h', t)); if (x) f.appendChild(rico('span', '', x)); return f; }
   function quadro(r, s) { desenharTexto(r, [{ t: 'tab', l: s.l }]); if (!s.cab) { var th = r.lastChild.querySelectorAll('th'); [].forEach.call(th, function (x) { x.style.background = '#fff'; x.style.fontWeight = '400'; }); } }
   /** Quadro que aparece junto da pergunta (a receita, o pedido). Na letra de mao, "~0" e o zero pequeno e alto, que parece o sinal de grau. */
@@ -1594,13 +1596,13 @@
     var b = botao('Conferir', 'laranja', function () {
       var val = {}, guardaX = {}, vazio = null;
       cs.forEach(function (x) {
-        var s = x.i.value.trim(), y = x.c.t === 'n' ? numero(s) : x.c.t === 's' ? s === '1' : s;
+        var s = x.i.value.trim(), y = x.c.t === 'n' ? /[a-zà-ú%].*\d|\d[^\d]*[a-zà-ú%]|\d\s+\d/i.test(s.replace(/^R\$/, '').replace(/ ?(mm|min|minutos?|dias?)$/, '')) ? NaN : numero(s) : x.c.t === 's' ? s === '1' : s;
         if (!s && x.c.o) return;
         if (!s || (x.c.t === 'n' && isNaN(y)) || (x.c.t === 'x' && s.length < 3)) vazio = vazio || x;
         val[x.c.id] = y; if (x.c.g !== 0) guardaX[x.c.id] = y;
       });
       res.textContent = '';
-      if (vazio) { res.appendChild(el('div', 'aviso', 'Falta: ' + vazio.c.r)); vazio.i.focus(); return; }
+      if (vazio) { res.appendChild(el('div', 'aviso', (vazio.c.t === 'n' && vazio.i.value.trim() ? 'Escreva só o número, sem letra nem %: ' : 'Falta: ') + vazio.c.r)); vazio.i.focus(); return; }
       var es = estranho(m, val); if (es) { res.appendChild(el('div', 'aviso', es)); return; }
       var q = confere(m.conf, val), ok = !q.length, urge = q[0] && /caixa_alta|alvara_vence/.test(q[0]); vezes++;
       var cx = caixaRes(ok, ok ? m.conf === 'texto' ? 'Recebido.' : m.conf === 'dia' ? 'Guardado.' : 'Conferido.' : urge ? 'Primeiro, avise.' : TREINE[m.conf] ? 'Vale treinar mais uma vez.' : 'Olhe de novo.', ok ? frase(certo(m.conf, val)) : q.length < 2 ? frase(q[0]) : '', !ok && TREINE[m.conf]);
@@ -1766,6 +1768,7 @@
         .forEach(function (x) { c.appendChild(botao((x[1].length ? (ger() ? 'Tema' : 'Dia') + (x[1].length > 1 ? 's ' : ' ') + x[1].join(' e ') + ' · ' : '') + D.indice.trilha[x[0]], 'op', function () { abrirTexto('trilha', x[0]); })); });
     }); });
     item('Mão na massa', 'Medir, conferir no lensômetro e ajustar no rosto', function () { folha('Mão na massa', function (c) { Object.keys(D.indice.tecnica).forEach(function (k) { c.appendChild(botao(D.indice.tecnica[k], 'op', function () { abrirTexto('tecnica', k); })); }); }); });
+    item('Telas do SsÓtica', 'Onde se toca para reabrir o caixa, cancelar, dar baixa', telaSistema);
     item('Palavras do curso', 'O que quer dizer cada palavra: sangria, conversão, DNP…', function () { folha('Palavras do curso', desenharPalavras); });
     item('Base da ótica', 'Receita, lentes, medidas e atendimento, em 5 partes', telaBases);
     item('Ouvir as aulas', 'As 17, em áudio', telaOuvir);
@@ -1774,6 +1777,18 @@
     item('O que vão avaliar', 'As simulações, a prática, a prova e os 13 pontos', telaAvaliacao);
     item('Trocar de caminho', D.caminhos.filter(function (x) { return x.id === (E.cam || 'loja'); })[0].t, function () { telaCaminho(telaMais); });
     r.appendChild(botao('Ir para o app de treino', 'leve', voltarAoApp)); r.appendChild(botao('Não sou eu', 'leve', naoSouEu));
+  }
+  /** As telas do treino "O sistema de mentira", para consultar: a tela, o lugar marcado e o que fazer. */
+  function telaSistema() {
+    var r = raiz(); volta(r, 'Mais', telaMais); titulo(r, 'Telas do SsÓtica', 'Veja onde se toca. São telas de treino, com nomes de mentira.');
+    treino('t10b').passos.forEach(function (s) { r.appendChild(botao(s.tt, 'op', function () {
+      var x = raiz(true), cx = el('div', 'tela'), q = el('div', 'q0'); volta(x, 'Telas do SsÓtica', telaSistema); titulo(x, s.tt); x.appendChild(rico('div', 'cena', s.r)); var dica = el('p', 'sub', 'O lugar está marcado em laranja.'); dica.appendChild(el('span', 'so-cel', ' Arraste a tela para o lado e para baixo.')); x.appendChild(dica); cx.appendChild(q); x.appendChild(cx);
+      q.appendChild(el('p', 'sub', 'Abrindo a tela do sistema…'));
+      pegarMidia('t_' + s.img, 'Abrindo a tela…', function (u, e) {
+        q.textContent = ''; if (!u) { telaErro(q, msgErro(e), telaSistema, 'Voltar'); return; }
+        var im = el('img'), topo = s.topo || 0; im.alt = 'Tela do sistema, com dados de mentira: ' + s.tt; im.onload = function () { marcar(cx, q, im, s, topo); }; im.src = u; q.appendChild(im); if (topo) im.style.marginTop = -(topo / 1512 * 100) + '%';
+      });
+    })); });
   }
   function desenharPalavras(c) {
     var i = el('input', 'cx'); i.placeholder = 'Escreva a palavra'; i.setAttribute('aria-label', 'Procurar palavra'); c.appendChild(i); var l = el('div'); c.appendChild(l);
@@ -1997,7 +2012,8 @@
         var a = e[1] === 'base' ? aulaBase(e[3]) : null, pl = /^(acertou|marcou)$/.test(e[1]) ? String(e[3]).match(/^p(\d+)\.(\d)$/) : null, tr = e[1] === 'treino' ? treino(e[3]) : null, mi = /^(missao|semana)$/.test(e[1]) || e[1] === 'base' && e[3] === 'missao' ? missaoDe(e) : null;
         return a ? ': ' + a.a.t : pl && D.padrao[pl[1]] ? ': ' + D.padrao[pl[1]][pl[2]] : tr ? ': ' + tr.nome : mi ? ': ' + mi.t : e[1] === 'simulacao' || e[1] === 'prova' || e[1] === 'liberou' || e[1] === 'conversa' ? ' ' + e[3] : '';
       }
-      l.filter(function (e) { return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
+      // visto dado, tirado e dado de novo: fica so o ultimo
+      var vv = {}; l.filter(function (e) { if (e[1] === 'visto') { var kv = e[2] + '|' + String(e[3]); if (vv[kv]) return false; vv[kv] = 1; } return nm[e[1]]; }).slice(0, 80).forEach(function (e) {
         var c = el('div', 'item'), t = el('div'), d = new Date(e[0]), k = e[1], n = e[4], er = erradas(e), vo = k === 'marcou' && /^volta/.test(e[3]);
         t.appendChild(el('b', '', (vo ? 'Olhou de novo' : nm[k]) + assunto(e) + (e[2] && k !== 'semana' && k !== 'diag' && !/^(acertou|marcou)$/.test(k) || vo ? (G && k !== 'base' ? ' · tema ' : ' · dia ') + e[2] : '')));
         t.appendChild(el('div', 'c', ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + (vo ? ' · ' + ['ainda não mudou', 'faz às vezes', 'já faz assim'][n] : k === 'acertou' ? e[5] && e[5].como ? ' · ' + e[5].como.toLowerCase() : '' : k === 'marcou' ? e[5] ? ' · para ' + dataCurta(e[5].d) : '' : k === 'conversa' || k === 'dia' || n == null || n === '' ? ''
