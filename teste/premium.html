@@ -227,6 +227,8 @@
     versao_errada: 'Esta não é a versão da vez deste cenário. Abra de novo a pessoa.',
     outro_dia: 'A Versão B nunca é no mesmo dia da A.',
     ja_seguiu: 'Este encontro já seguiu. No refazer, registre só quando seguir.',
+    amostra_repete: 'Primeiro a repetição da prática, aplicada pela gerente. A amostra nova vem depois.',
+    falta_competencia: 'Escolha em qual competência a amostra foi mal: lentes ou venda.',
     midia_desconhecida: 'Esta figura ainda não está no app.',
     falha_no_servidor: 'O servidor falhou agora. Tente de novo em alguns segundos.',
     sem_conexao: 'Sem resposta do servidor. Confira a internet e tente de novo.',
@@ -442,7 +444,14 @@
     if (!E.seis) return { rot: 'Curso', tit: 'Aguarde a próxima Parte', espera: 1 };
     var ab = ['lentes', 'venda'].filter(function (a) { return E.provas[a].s === 'aberta'; })[0];
     if (ab) return { rot: 'Prova', tit: NOME_PROVA[ab] + ' · aberta agora', prova: ab };
+    var dz = situacoes(E, 'diretoria');
+    if (dz.length) return { rot: 'Com a Diretoria', tit: dz.join(' e ') + ': a decisão agora é da Diretoria, fora da loja. Você não precisa fazer nada no curso; a gerente avisa o próximo passo.', espera: 1 };
+    for (var m = 1; m <= 6; m++) { var rz = refazerDe(E, m); if (rz.length) return { rot: 'Refazer encontros', tit: 'Encontro ' + m + ' de novo com a gerente, antes de repetir ' + oQueRepete(rz), espera: 1, parte: m }; }
     if (E.registro) return { rot: 'Registro', tit: E.registro, fim: E.registro === 'Vendedora Premium' };
+    var es = ['lentes', 'venda'].filter(function (a) { return E.provas[a].s === 'espera' && E.provas[a].ate; })[0];
+    if (es) return { rot: 'Provas', tit: NOME_PROVA[es] + ': nova tentativa a partir de ' + E.provas[es].ate + ', aplicada pela gerente', espera: 1 };
+    var ep = ['pr07', 'pr08'].filter(function (k) { return E.praticas[k].s === 'espera' && E.praticas[k].ate; })[0];
+    if (ep) return { rot: 'Provas', tit: NOME_PRATICA[ep] + ': nova rodada a partir de ' + E.praticas[ep].ate + ', aplicada pela gerente', espera: 1 };
     return { rot: 'Provas', tit: 'As provas são aplicadas pela gerente, na loja', espera: 1 };
   }
   function telaAluna() {
@@ -480,10 +489,26 @@
   }
   /** Encontro a refazer depois da reprovacao na Versao B: diz de qual prova, ou '' se nao precisa. */
   function refazerEncontro(E, n) {
-    var q = [];
-    ['lentes', 'venda'].forEach(function (a) { var s = E.provas[a]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push(NOME_PROVA[a]); });
-    ['pr07', 'pr08'].forEach(function (k) { var s = E.praticas[k]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push(NOME_PRATICA[k]); });
+    var q = refazerDe(E, n).map(function (x) { return x.nome; });
     return q.length ? 'Versão B reprovada (' + q.join(', ') + ')' : '';
+  }
+  /** De onde vem o refazer do Encontro n: [{ nome, pratica }] das provas e praticas com a B reprovada. */
+  function refazerDe(E, n) {
+    var q = [];
+    ['lentes', 'venda'].forEach(function (a) { var s = E.provas[a]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push({ nome: NOME_PROVA[a], pratica: false }); });
+    ['pr07', 'pr08'].forEach(function (k) { var s = E.praticas[k]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push({ nome: NOME_PRATICA[k], pratica: true }); });
+    return q;
+  }
+  function oQueRepete(rz) {
+    var pv = rz.some(function (x) { return !x.pratica; }), pt = rz.some(function (x) { return x.pratica; });
+    return pv && pt ? 'a prova e a prática' : pt ? 'a prática' : 'a prova';
+  }
+  /** Nomes das provas e praticas num estado ('diretoria', 'refazer'...). */
+  function situacoes(E, st) {
+    var q = [];
+    ['lentes', 'venda'].forEach(function (a) { if (E.provas[a].s === st) q.push(NOME_PROVA[a]); });
+    ['pr07', 'pr08'].forEach(function (k) { if (E.praticas[k].s === st) q.push(NOME_PRATICA[k]); });
+    return q;
   }
   function estadoTxt(s) {
     var t = ESTADO_TXT[s.s] || s.s;
@@ -491,6 +516,7 @@
     if (s.s === 'espera' && s.ate) t += ' · a partir de ' + s.ate;
     if (s.outroDia) t += ' · em outro dia';
     if (s.s === 'refazer') t += ' · Encontros ' + s.faltam.join(', ');
+    if (s.s === 'aplicar' && s.amostra && s.ate) t += ' · repetição depois da amostra, até ' + s.ate;
     if (s.s === 'passou' && s.n != null) t += ' · ' + s.n + ' de ' + s.de;
     return t;
   }
@@ -537,7 +563,7 @@
       r.appendChild(botao('Fiz a tarefa', 'laranja', function () { registrar('tarefa', n, '', { obs: o.value.trim() }, function () { recarregar(function () { telaParte(n); }); }); }));
     }
     r.appendChild(el('h2', 's', '4. Encontro ' + n + ' com a gerente'));
-    if (refazerEncontro(E, n)) r.appendChild(el('div', 'aviso', 'Este encontro vai ser feito de novo com a gerente, antes de repetir a prova.'));
+    if (refazerDe(E, n).length) r.appendChild(el('div', 'aviso', 'Este encontro vai ser feito de novo com a gerente, antes de repetir ' + oQueRepete(refazerDe(E, n)) + '.'));
     else if (p.encontro && p.encontro.seguiu) r.appendChild(el('div', 'bom', 'Seguiu em ' + p.encontro.em + '.'));
     else if (p.encontro) r.appendChild(el('div', 'aviso', 'Repete em ' + p.encontro.repete + '.' + (p.encontro.obs ? ' ' + p.encontro.obs : '')));
     else r.appendChild(el('p', 'sub', 'A gerente marca o encontro e registra aqui.'));
@@ -585,10 +611,12 @@
       if (!d.pessoas.length) lista.appendChild(el('p', 'sub', 'Ninguém convidada ainda.'));
       d.pessoas.forEach(function (p) {
         var c = el('div', 'cena'), h = rico('b', 'h', p.nome + (D.eu.rede ? ' · ' + p.loja : '')); c.appendChild(h);
-        var t = !p.ativo ? 'Fora do curso' : p.registro ? p.registro : !p.seis ? 'Parte ' + p.parte + ' · semana ' + (p.semanas + 1) : 'Provas: lentes ' + ESTADO_TXT[p.provas.lentes] + ' · venda ' + ESTADO_TXT[p.provas.venda];
+        var t = !p.ativo ? 'Fora do curso' : p.registro ? p.registro : !p.seis ? 'Parte ' + p.parte + ' · semana ' + (p.semanas + 1) : 'Provas: lentes ' + ESTADO_TXT[p.provas.lentes] + ' · venda ' + ESTADO_TXT[p.provas.venda] + ' · Práticas: lentes ' + ESTADO_TXT[p.praticas.pr07] + ' · venda ' + ESTADO_TXT[p.praticas.pr08];
+        var dz = [].concat(['lentes', 'venda'].filter(function (a) { return p.provas[a] === 'diretoria'; }).map(function (a) { return NOME_PROVA[a]; }), ['pr07', 'pr08'].filter(function (k) { return p.praticas[k] === 'diretoria'; }).map(function (k) { return NOME_PRATICA[k]; }));
         c.appendChild(el('div', 'sub', t + (p.caminho === 'veterana' ? ' · ' + d.caminhos.veterana : '')));
         if (p.tarefas.length) c.appendChild(el('div', 'selo r', 'Tarefa para conferir: Parte ' + p.tarefas.join(', ')));
         if (p.passou12) c.appendChild(el('div', 'selo r', 'Passou de 12 semanas'));
+        if (p.ativo && dz.length) c.appendChild(el('div', 'selo r', 'Com a Diretoria: ' + dz.join(' e ') + ' (resolvido fora do app)'));
         if (p.ult) c.appendChild(el('div', 'sub', 'Último registro dela: ' + p.ult));
         c.appendChild(botao('Abrir', 'leve', function () { telaPessoa(p); }));
         lista.appendChild(c);
@@ -707,6 +735,8 @@
         var s = E.praticas[k], c = el('div', 'cena'), P = R.praticas[k];
         c.appendChild(rico('b', 'h', NOME_PRATICA[k])); c.appendChild(el('div', 'sub', estadoTxt(s)));
         (s.hist || []).forEach(function (h) { c.appendChild(el('div', 'sub', h.em + ' · Cenário ' + h.c + ' · Versão ' + h.v + ' · ' + h.n + '/4')); });
+        if (s.amostra && s.s === 'aplicar') c.appendChild(el('div', 'aviso', 'A amostra da supervisora foi mal nesta competência: reforce com ela a Parte e aplique a prática inteira de novo, na Versão A, até ' + s.ate + '. Nesta repetição não há Versão B. Sem registro até lá.'));
+        if (s.s === 'diretoria') c.appendChild(el('div', 'aviso', 'Com a Diretoria: o caso é resolvido fora do app. A loja não tem o que registrar aqui.'));
         c.appendChild(botao('Antes de começar (roteiro)', 'leve', function () { folha(NOME_PRATICA[k], function (x) { desenharTexto(x, P.A.antes); }); }));
         if (s.s === 'aplicar') s.vez.forEach(function (v) {
           var cen = (v.v === 'B' ? (P.B ? P.B.cen : []) : P.A.cen).filter(function (x) { return x.n === v.c; })[0];
@@ -720,12 +750,21 @@
         r.appendChild(el('h2', 's', 'Amostra da supervisora'));
         var quatro = E.provas.lentes.s === 'passou' && E.provas.venda.s === 'passou' && E.praticas.pr07.s === 'passou' && E.praticas.pr08.s === 'passou';
         desenharTexto(r, R.amostra);
-        if (E.amostra) r.appendChild(el('div', E.amostra.ok ? 'bom' : 'aviso', 'Amostra em ' + E.amostra.em + (E.amostra.ok ? ': passou.' : ': não passou.')));
-        if (quatro) {
+        var AM = E.amostra, COMP = { pr07: 'lentes', pr08: 'venda' };
+        if (AM) r.appendChild(el('div', AM.ok ? 'bom' : 'aviso', 'Amostra em ' + AM.em + (AM.ok ? ': passou.' : ': não passou' + (AM.comp ? ' em ' + COMP[AM.comp] : '') + '.')));
+        if (AM && !AM.ok && AM.comp && !AM.nova) r.appendChild(el('div', 'aviso', E.praticas[AM.comp].s === 'diretoria' ? 'A repetição da ' + NOME_PRATICA[AM.comp].toLowerCase() + ' não passou: o caso está com a Diretoria.' : 'A gerente repete a ' + NOME_PRATICA[AM.comp].toLowerCase() + ' inteira, na Versão A, até ' + AM.ate + '. A amostra nova abre depois da repetição aprovada.'));
+        if (AM && !AM.ok && AM.nova) r.appendChild(el('div', 'aviso', 'Repetição aprovada: falta a amostra nova, só de ' + COMP[AM.comp] + ', com o Caso da supervisora (no papel).'));
+        if (AM && AM.ok) { /* registro feito: nada mais a marcar */ }
+        else if (quatro) {
           var ao = caixaTexto(r, 'Observação');
           r.appendChild(botao('Amostra feita: passou', 'verde', function () { avaliar(d, { tipo: 'amostra', nota: 1, obs: ao.value }, av); }));
-          r.appendChild(botao('Amostra feita: não passou', 'leve', function () { avaliar(d, { tipo: 'amostra', nota: 0, obs: ao.value }, av); }));
-        } else r.appendChild(el('p', 'sub', 'Abre depois das quatro provas aprovadas.'));
+          ['lentes', 'venda'].forEach(function (cp) {
+            r.appendChild(botao('Amostra feita: não passou em ' + cp, 'leve', function () {
+              if (!window.confirm('Registrar que a amostra foi mal em ' + cp + '? A gerente repete a prática de ' + cp + ' inteira, na Versão A.')) return;
+              avaliar(d, { tipo: 'amostra', nota: 0, comp: cp, obs: ao.value }, av);
+            }));
+          });
+        } else if (!(AM && !AM.ok && AM.comp)) r.appendChild(el('p', 'sub', 'Abre depois das quatro provas aprovadas.'));
       }
       if (E.d01 && E.estrela.length) {
         r.appendChild(el('h2', 's', '★ para refazer'));
