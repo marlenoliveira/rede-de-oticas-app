@@ -223,9 +223,10 @@
     prova_espera: 'Ainda não é o dia desta prova.',
     prova_refazer: 'Antes, os encontros precisam ser refeitos.',
     prova_passou: 'Esta prova já foi aprovada.',
-    prova_diretoria: 'Duas reprovações na Versão B: o caso vai à Diretoria.',
+    prova_diretoria: 'Reprovou de novo depois da Versão B: o caso vai à Diretoria, sem nova Versão B.',
     versao_errada: 'Esta não é a versão da vez deste cenário. Abra de novo a pessoa.',
     outro_dia: 'A Versão B nunca é no mesmo dia da A.',
+    ja_seguiu: 'Este encontro já seguiu. No refazer, registre só quando seguir.',
     midia_desconhecida: 'Esta figura ainda não está no app.',
     falha_no_servidor: 'O servidor falhou agora. Tente de novo em alguns segundos.',
     sem_conexao: 'Sem resposta do servidor. Confira a internet e tente de novo.',
@@ -477,6 +478,13 @@
     D.textos.colas.forEach(function (a) { r.appendChild(botao(a.t, 'leve', function () { folha(a.t, function (c) { desenharTexto(c, a.b); }); })); });
     r.appendChild(botao('Voltar ao app', 'leve', function () { window.location.href = './'; }));
   }
+  /** Encontro a refazer depois da reprovacao na Versao B: diz de qual prova, ou '' se nao precisa. */
+  function refazerEncontro(E, n) {
+    var q = [];
+    ['lentes', 'venda'].forEach(function (a) { var s = E.provas[a]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push(NOME_PROVA[a]); });
+    ['pr07', 'pr08'].forEach(function (k) { var s = E.praticas[k]; if (s.s === 'refazer' && s.faltam.indexOf(n) > -1) q.push(NOME_PRATICA[k]); });
+    return q.length ? 'Versão B reprovada (' + q.join(', ') + ')' : '';
+  }
   function estadoTxt(s) {
     var t = ESTADO_TXT[s.s] || s.s;
     if (s.v && (s.s === 'liberar' || s.s === 'aberta' || s.s === 'espera')) t += ' · Versão ' + s.v;
@@ -529,7 +537,8 @@
       r.appendChild(botao('Fiz a tarefa', 'laranja', function () { registrar('tarefa', n, '', { obs: o.value.trim() }, function () { recarregar(function () { telaParte(n); }); }); }));
     }
     r.appendChild(el('h2', 's', '4. Encontro ' + n + ' com a gerente'));
-    if (p.encontro && p.encontro.seguiu) r.appendChild(el('div', 'bom', 'Seguiu em ' + p.encontro.em + '.'));
+    if (refazerEncontro(E, n)) r.appendChild(el('div', 'aviso', 'Este encontro vai ser feito de novo com a gerente, antes de repetir a prova.'));
+    else if (p.encontro && p.encontro.seguiu) r.appendChild(el('div', 'bom', 'Seguiu em ' + p.encontro.em + '.'));
     else if (p.encontro) r.appendChild(el('div', 'aviso', 'Repete em ' + p.encontro.repete + '.' + (p.encontro.obs ? ' ' + p.encontro.obs : '')));
     else r.appendChild(el('p', 'sub', 'A gerente marca o encontro e registra aqui.'));
   }
@@ -539,7 +548,7 @@
     chamar('premiumProva', { area: area }, function (d) {
       var r = raiz();
       if (!d.ok) { r.appendChild(el('div', 'aviso', msgErro(d))); r.appendChild(botao('‹ Voltar', 'leve', telaAluna)); return; }
-      titulo(r, d.nome + ' · Versão ' + d.v, 'Uma resposta por questão. Sem consulta. Ao terminar, toque em Entregar.');
+      titulo(r, d.nome + ' · Versão ' + d.v, (d.tempo ? 'Tempo: ' + d.tempo + ' minutos. ' : '') + 'Uma resposta por questão. Sem consulta. Ao terminar, toque em Entregar.');
       var marc = d.q.map(function () { return -1; }), av = el('div');
       d.q.forEach(function (q, i) {
         var c = el('div', 'cena'); c.appendChild(rico('p', 'ap-p', '**' + (i + 1) + '.** ' + q.e));
@@ -635,12 +644,12 @@
       r.appendChild(el('h2', 's', 'Partes e encontros'));
       E.partes.forEach(function (pt, i) {
         var tx = D.textos.partes[i], enc = R.encontros[i], det = el('details'), sm = el('summary');
-        var st = pt.encontro && pt.encontro.seguiu ? '✓ ' : !pt.aberta ? '🔒 ' : '';
+        var st = refazerEncontro(E, pt.n) ? '↻ ' : pt.encontro && pt.encontro.seguiu ? '✓ ' : !pt.aberta ? '🔒 ' : '';
         sm.textContent = st + 'Parte ' + pt.n + ' · ' + tx.t; det.appendChild(sm);
-        var aberta = pt.aberta && !(pt.encontro && pt.encontro.seguiu);
+        var aberta = pt.aberta && (!(pt.encontro && pt.encontro.seguiu) || !!refazerEncontro(E, pt.n));
         if (aberta && (!E.partes.some(function (x, j) { return j < i && x.aberta && !(x.encontro && x.encontro.seguiu); }))) det.open = true;
         if (!pt.aberta) { det.appendChild(el('p', 'sub', 'Abre depois do Encontro ' + (pt.n - 1) + '.')); r.appendChild(det); return; }
-        det.appendChild(el('p', 'sub', 'Leitura: ' + pt.leu.length + ' de ' + tx.caps.length + ' capítulos.'));
+        det.appendChild(el('p', 'sub', E.caminho === 'veterana' && pt.n >= 5 ? 'Leitura: opcional para a veterana' + (pt.leu.length ? ' (leu ' + pt.leu.length + ' de ' + tx.caps.length + ')' : '') + '.' : 'Leitura: ' + pt.leu.length + ' de ' + tx.caps.length + ' capítulos.'));
         det.appendChild(el('h3', 'ap-h3', 'Antes de continuar'));
         if (!pt.checagem) det.appendChild(el('p', 'sub', 'Ainda não respondeu.'));
         tx.check.forEach(function (q, k) {
@@ -660,12 +669,16 @@
         } else det.appendChild(el('p', 'sub', pt.tarefaOk === 0 ? 'Pediu para refazer: ' + pt.refazer : 'Ela ainda não marcou que fez.'));
         det.appendChild(el('h3', 'ap-h3', 'Encontro ' + pt.n));
         if (enc) { det.appendChild(rico('p', 'ap-p', '**O que ela traz:** ' + enc.tarefa)); det.appendChild(rico('p', 'ap-p', '**O que você vê:** ' + enc.ve)); }
-        if (pt.encontro && pt.encontro.seguiu) det.appendChild(el('div', 'bom', 'Seguiu em ' + pt.encontro.em + '.'));
+        var refaz = refazerEncontro(E, pt.n);
+        if (pt.encontro && pt.encontro.seguiu && !refaz) det.appendChild(el('div', 'bom', 'Seguiu em ' + pt.encontro.em + '.'));
         else {
-          if (pt.encontro) det.appendChild(el('div', 'aviso', 'Repete em ' + pt.encontro.repete + '.'));
+          if (refaz) det.appendChild(el('div', 'aviso', 'Refazer este encontro: ' + refaz + '. Registre de novo quando fizer.'));
+          else if (pt.encontro) det.appendChild(el('div', 'aviso', 'Repete em ' + pt.encontro.repete + '.'));
           var oks = tx.check.map(function (q, k) { var lb = el('label', 'ap-li'), ck = el('input'); ck.type = 'checkbox'; ck.style.width = '24px'; ck.style.height = '24px'; ck.style.verticalAlign = 'middle'; lb.appendChild(ck); lb.appendChild(document.createTextNode(' Respondeu no sentido da ' + (k + 1) + 'ª')); det.appendChild(lb); return ck; });
           var oe = caixaTexto(det, 'Observação (opcional)');
           det.appendChild(botao('Seguiu', 'verde', function () { avaliar(d, { tipo: 'encontro', parte: pt.n, nota: 1, ok: oks.map(function (c) { return c.checked; }), obs: oe.value }, av); }));
+          if (refaz) { r.appendChild(det); return; } // no refazer, so o "Seguiu"; "Repete" fecharia as Partes seguintes
+          det.appendChild(el('p', 'sub', 'Se não seguiu, escolha o dia em que repete:'));
           var dt = el('input'); dt.type = 'date'; dt.style.font = 'inherit'; dt.style.minHeight = '48px'; dt.setAttribute('aria-label', 'Repete em'); det.appendChild(dt);
           det.appendChild(botao('Repete na data escolhida', 'leve', function () {
             var v = dt.value, m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v);
@@ -679,6 +692,7 @@
       ['lentes', 'venda'].forEach(function (a) {
         var s = E.provas[a], c = el('div', 'cena');
         c.appendChild(rico('b', 'h', NOME_PROVA[a])); c.appendChild(el('div', 'sub', estadoTxt(s)));
+        if (R.tempo && R.tempo[a]) c.appendChild(el('div', 'sub', 'Tempo da prova: ' + R.tempo[a] + ' minutos, com você marcando no relógio.'));
         (s.hist || []).forEach(function (h) { c.appendChild(el('div', 'sub', h.em + ' · Versão ' + h.v + ' · ' + h.n + ' de ' + h.de + (h.passou ? ' · aprovada' : ' · não aprovada'))); });
         if (s.s === 'liberar') c.appendChild(botao('Liberar agora a Versão ' + s.v + ' (ela faz na loja, hoje)', 'laranja', function () {
           if (!window.confirm('Liberar a prova agora? Libere só com ela na loja, pronta para fazer.')) return;
